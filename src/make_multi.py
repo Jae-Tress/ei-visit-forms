@@ -99,7 +99,7 @@ function db(){
 const req = q => new Promise((res,rej)=>{ q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); });
 async function dbAll(store){ const d = await db(); return (await req(d.transaction(store).objectStore(store).getAll())) || []; }
 async function dbGet(store, id){ const d = await db(); return req(d.transaction(store).objectStore(store).get(id)); }
-async function dbWrite(fn){ const d = await db(); return new Promise((res,rej)=>{ const t = d.transaction(["visits","sets"],"readwrite"); fn(t.objectStore("visits"), t.objectStore("sets")); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
+async function dbWrite(fn, quiet){ const d = await db(); return new Promise((res,rej)=>{ const t = d.transaction(["visits","sets"],"readwrite"); fn(t.objectStore("visits"), t.objectStore("sets")); t.oncomplete=()=>{ if (!quiet){ touch(); saveSettings(); renderBackupDot(); } res(); }; t.onerror=()=>rej(t.error); }); }
 
 ''')
 
@@ -380,6 +380,97 @@ $("stDelete").addEventListener("click", async () => {
 });
 
 ''')
+
+
+# ---- daily backup: rolling month of data ----
+cut('  <div class="card">\n    <h2>Backup</h2>', '  <p class="small" style="text-align:center">Everything stays on this phone.', """  <div class="card">
+    <h2>Daily backup</h2>
+    <div class="notice hide" id="bkNeeded" style="margin:0 0 6px">There are changes since your last backup.</div>
+    <p class="small">One file with your details, agencies and children, every visit still waiting for a form (with its signature), and the forms made in the last month. Each day's file is complete on its own: keep the newest, delete older ones. On iPhone, Download saves to Files › iCloud Drive › Downloads, so the copy survives even if the phone is lost.</p>
+    <p class="small" id="bkLast"></p>
+    <button class="btn" id="bkExport">Back up today (download)</button>
+    <button class="btn sec" id="bkShare">Share backup instead…</button>
+    <button class="btn sec" id="bkImportBtn">Restore from a backup file</button>
+    <input type="file" id="bkImport" accept="application/json,.json" class="hide">
+    <p class="small" id="bkPersist" style="margin-top:12px"></p>
+  </div>
+""")
+rep('<section id="v-visit">\n', """<section id="v-visit">
+  <div id="bkBanner" class="card hide" style="background:var(--warn);border-color:var(--warnline)">
+    <b>Daily backup</b>
+    <p class="small" id="bkBannerText" style="margin:4px 0 0"></p>
+    <button class="btn" id="bkBannerBtn" style="margin-top:10px">Back up today</button>
+  </div>
+""")
+cut('function renderBackupInfo(){', '/* ---------- start ---------- */', r"""const BACKUP_DAYS = 31;
+const needBackup = () => !!(children.length && settings.changedAt > (settings.backupAt||0));
+const backedUpToday = () => !!settings.backupAt && new Date(settings.backupAt).toDateString() === new Date().toDateString();
+function renderBackupInfo(){
+  $("bkNeeded").classList.toggle("hide", !needBackup());
+  $("bkLast").textContent = settings.backupAt ? "Last backup: " + new Date(settings.backupAt).toLocaleString() : "No backup saved yet.";
+  try {
+    if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => {
+      $("bkPersist").textContent = p ? "✓ This phone has agreed to keep the app's data permanently."
+        : "This phone hasn't agreed to keep the app's data permanently yet. Open the app from its home screen icon; daily backups cover you either way.";
+    });
+  } catch(e){}
+}
+function renderBackupBanner(){
+  const show = needBackup() && !backedUpToday();
+  $("bkBanner").classList.toggle("hide", !show);
+  if (show) $("bkBannerText").textContent = settings.backupAt
+    ? "Last backup " + new Date(settings.backupAt).toLocaleDateString() + ". There are changes since then."
+    : "No backup yet. One tap saves everything from the last month to a file.";
+}
+async function backupBlob(){
+  const { changedAt, backupAt, ...s } = settings;
+  const since = Date.now() - BACKUP_DAYS*864e5;
+  const sets = (await dbAll("sets")).filter(st => st.created >= since);
+  const keep = new Set(sets.map(st => st.id));
+  const visits = (await dbAll("visits")).filter(v => !v.setId || keep.has(v.setId));
+  const data = { app:"sev-visit-forms", version:3, exported:new Date().toISOString(), days:BACKUP_DAYS, settings:s, children, visits, sets };
+  return { blob: new Blob([JSON.stringify(data)], {type:"application/json"}), name: "Visit Forms backup " + todayISO() + ".json",
+    counts: plural(visits.filter(v=>!v.setId).length, "waiting visit") + ", " + plural(sets.length, "form") + " made" };
+}
+function markBackedUp(){ settings.backupAt = Date.now(); saveSettings(); renderBackupInfo(); renderBackupDot(); renderBackupBanner(); }
+async function doBackup(viaShare){
+  try {
+    const b = await backupBlob();
+    if (viaShare){ if (await shareFile(b.blob, b.name, "application/json")) markBackedUp(); }
+    else { downloadBlob(b.blob, b.name); markBackedUp(); tell("Backup saved: " + b.name + " (" + b.counts + ")."); }
+  } catch(e){ tell("Couldn't make the backup: " + e.message); }
+}
+$("bkExport").addEventListener("click", () => doBackup(false));
+$("bkShare").addEventListener("click", () => doBackup(true));
+$("bkBannerBtn").addEventListener("click", () => doBackup(false));
+$("bkImportBtn").addEventListener("click", () => $("bkImport").click());
+$("bkImport").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value=""; if(!f) return;
+  try{
+    const data = JSON.parse(await f.text());
+    if (data.app!=="sev-visit-forms" || !Array.isArray(data.children)) throw new Error("This isn't a Visit Forms backup file.");
+    const when = data.exported ? new Date(data.exported).toLocaleString() : "an unknown date";
+    if (!await ask("Restore from the backup made " + when + "? Anything in it that's missing on this phone is added. Nothing on this phone is deleted or changed.", "Restore")) return;
+    // details: take the backup's only if this phone has none yet; agencies and children: add missing ones
+    const bs = migrateSettings(data.settings);
+    if (!setupReady()) { for (const k of ["pLast","pFirst","discipline","verified"]) settings[k] = bs[k]; }
+    if (!settings.sig && bs.sig) settings.sig = bs.sig;
+    const haveAg = new Set(settings.agencies.map(a => a.id)); let nAg = 0;
+    bs.agencies.forEach(a => { if (!haveAg.has(a.id)) { settings.agencies.push(a); nAg++; } });
+    const haveCh = new Set(children.map(c => c.id)); let nCh = 0;
+    migrateChildren(data.children, settings).forEach(c => { if (!haveCh.has(c.id)) { children.push(c); nCh++; } });
+    const haveV = new Set((await dbAll("visits")).map(v => v.id)), haveS = new Set((await dbAll("sets")).map(x => x.id));
+    const addV = (data.visits||[]).filter(v => !haveV.has(v.id)), addS = (data.sets||[]).filter(x => !haveS.has(x.id));
+    await dbWrite((vs, ss) => { addV.forEach(v => vs.put(v)); addS.forEach(x => ss.put(x)); }, true);
+    store.set("sev.children", children); settings.backupAt = Date.now(); saveSettings();
+    renderSetup(); renderBackupDot(); renderBackupBanner();
+    tell("Restored. Added " + plural(nAg, "agency").replace("agencys","agencies") + ", " + plural(nCh, "child") + ", " + plural(addV.length, "visit") + " and " + plural(addS.length, "form") + ". Nothing was deleted.");
+  }catch(err){ tell("Couldn't restore: "+err.message); }
+});
+
+""")
+# show the banner whenever the visit screen is drawn
+rep('function renderVisit(){\n', 'function renderVisit(){\n  renderBackupBanner();\n')
 
 rep('<script>/*FILLJS*/</script>', '<script>/*FILLMULTI*/</script>')
 open(os.path.join(here, 'multi.html'), 'w').write(h)

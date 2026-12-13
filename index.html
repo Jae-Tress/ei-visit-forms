@@ -101,6 +101,11 @@
 
 <!-- ============ VISIT ============ -->
 <section id="v-visit">
+  <div id="bkBanner" class="card hide" style="background:var(--warn);border-color:var(--warnline)">
+    <b>Daily backup</b>
+    <p class="small" id="bkBannerText" style="margin:4px 0 0"></p>
+    <button class="btn" id="bkBannerBtn" style="margin-top:10px">Back up today</button>
+  </div>
   <div id="visit-setup-warn" class="card hide"><b>Start in Setup.</b><p class="small">Add your details, at least one agency, and at least one child first.</p></div>
   <div id="visit-form" class="card">
     <label for="vChild">Child</label>
@@ -281,13 +286,15 @@
     <button class="btn danger hide" id="mySigRemove">Remove signature</button>
   </div>
   <div class="card">
-    <h2>Backup</h2>
-    <div class="notice hide" id="bkNeeded" style="margin:0 0 6px">You've made changes since your last backup.</div>
-    <p class="small">Your details, agencies and child list are kept on this phone, never on the website. A backup file lets you restore them on a new phone or if Safari's data gets cleared. It holds children's information, so keep it private (for example in Files, “On My iPhone”).</p>
+    <h2>Daily backup</h2>
+    <div class="notice hide" id="bkNeeded" style="margin:0 0 6px">There are changes since your last backup.</div>
+    <p class="small">One file with your details, agencies and children, every visit still waiting for a form (with its signature), and the forms made in the last month. Each day's file is complete on its own: keep the newest, delete older ones. On iPhone, Download saves to Files › iCloud Drive › Downloads, so the copy survives even if the phone is lost.</p>
     <p class="small" id="bkLast"></p>
-    <button class="btn sec" id="bkExport">Save backup file</button>
-    <button class="btn sec" id="bkImportBtn">Restore from backup file</button>
+    <button class="btn" id="bkExport">Back up today (download)</button>
+    <button class="btn sec" id="bkShare">Share backup instead…</button>
+    <button class="btn sec" id="bkImportBtn">Restore from a backup file</button>
     <input type="file" id="bkImport" accept="application/json,.json" class="hide">
+    <p class="small" id="bkPersist" style="margin-top:12px"></p>
   </div>
   <p class="small" style="text-align:center">Everything stays on this phone. Nothing is uploaded.</p>
 </section>
@@ -464,7 +471,7 @@ function db(){
 const req = q => new Promise((res,rej)=>{ q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); });
 async function dbAll(store){ const d = await db(); return (await req(d.transaction(store).objectStore(store).getAll())) || []; }
 async function dbGet(store, id){ const d = await db(); return req(d.transaction(store).objectStore(store).get(id)); }
-async function dbWrite(fn){ const d = await db(); return new Promise((res,rej)=>{ const t = d.transaction(["visits","sets"],"readwrite"); fn(t.objectStore("visits"), t.objectStore("sets")); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
+async function dbWrite(fn, quiet){ const d = await db(); return new Promise((res,rej)=>{ const t = d.transaction(["visits","sets"],"readwrite"); fn(t.objectStore("visits"), t.objectStore("sets")); t.oncomplete=()=>{ if (!quiet){ touch(); saveSettings(); renderBackupDot(); } res(); }; t.onerror=()=>rej(t.error); }); }
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -608,6 +615,7 @@ let timeTouched = false;
 function setupReady(){ return settings.pLast && settings.pFirst && settings.discipline && settings.agencies.length; }
 const curChild = () => children.find(x => x.id===$("vChild").value);
 function renderVisit(){
+  renderBackupBanner();
   const ready = setupReady() && children.length;
   $("visit-setup-warn").classList.toggle("hide", !!ready);
   $("visit-form").classList.toggle("hide", !ready);
@@ -1070,27 +1078,69 @@ $("pad2Cancel").addEventListener("click", renderMySig);
 $("pad2Save").addEventListener("click", () => { settings.sig = myPad.toPng(); touch(); saveSettings(); renderMySig(); renderBackupInfo(); renderBackupDot(); });
 $("mySigRemove").addEventListener("click", async () => { if(await ask("Remove your saved signature? Forms will then have a blank practitioner signature line.", "Remove", true)){ settings.sig=null; touch(); saveSettings(); renderMySig(); renderBackupInfo(); renderBackupDot(); } });
 
+const BACKUP_DAYS = 31;
+const needBackup = () => !!(children.length && settings.changedAt > (settings.backupAt||0));
+const backedUpToday = () => !!settings.backupAt && new Date(settings.backupAt).toDateString() === new Date().toDateString();
 function renderBackupInfo(){
-  const need = children.length && settings.changedAt > (settings.backupAt||0);
-  $("bkNeeded").classList.toggle("hide", !need);
+  $("bkNeeded").classList.toggle("hide", !needBackup());
   $("bkLast").textContent = settings.backupAt ? "Last backup: " + new Date(settings.backupAt).toLocaleString() : "No backup saved yet.";
+  try {
+    if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => {
+      $("bkPersist").textContent = p ? "✓ This phone has agreed to keep the app's data permanently."
+        : "This phone hasn't agreed to keep the app's data permanently yet. Open the app from its home screen icon; daily backups cover you either way.";
+    });
+  } catch(e){}
 }
-$("bkExport").addEventListener("click", async () => {
+function renderBackupBanner(){
+  const show = needBackup() && !backedUpToday();
+  $("bkBanner").classList.toggle("hide", !show);
+  if (show) $("bkBannerText").textContent = settings.backupAt
+    ? "Last backup " + new Date(settings.backupAt).toLocaleDateString() + ". There are changes since then."
+    : "No backup yet. One tap saves everything from the last month to a file.";
+}
+async function backupBlob(){
   const { changedAt, backupAt, ...s } = settings;
-  const blob = new Blob([JSON.stringify({app:"sev-visit-forms",version:2,exported:new Date().toISOString(),settings:s,children},null,2)],{type:"application/json"});
-  const ok = await shareFile(blob, "Visit Forms backup "+todayISO()+".json", "application/json");
-  if (ok){ settings.backupAt = Date.now(); saveSettings(); renderBackupInfo(); renderBackupDot(); }
-});
+  const since = Date.now() - BACKUP_DAYS*864e5;
+  const sets = (await dbAll("sets")).filter(st => st.created >= since);
+  const keep = new Set(sets.map(st => st.id));
+  const visits = (await dbAll("visits")).filter(v => !v.setId || keep.has(v.setId));
+  const data = { app:"sev-visit-forms", version:3, exported:new Date().toISOString(), days:BACKUP_DAYS, settings:s, children, visits, sets };
+  return { blob: new Blob([JSON.stringify(data)], {type:"application/json"}), name: "Visit Forms backup " + todayISO() + ".json",
+    counts: plural(visits.filter(v=>!v.setId).length, "waiting visit") + ", " + plural(sets.length, "form") + " made" };
+}
+function markBackedUp(){ settings.backupAt = Date.now(); saveSettings(); renderBackupInfo(); renderBackupDot(); renderBackupBanner(); }
+async function doBackup(viaShare){
+  try {
+    const b = await backupBlob();
+    if (viaShare){ if (await shareFile(b.blob, b.name, "application/json")) markBackedUp(); }
+    else { downloadBlob(b.blob, b.name); markBackedUp(); tell("Backup saved: " + b.name + " (" + b.counts + ")."); }
+  } catch(e){ tell("Couldn't make the backup: " + e.message); }
+}
+$("bkExport").addEventListener("click", () => doBackup(false));
+$("bkShare").addEventListener("click", () => doBackup(true));
+$("bkBannerBtn").addEventListener("click", () => doBackup(false));
 $("bkImportBtn").addEventListener("click", () => $("bkImport").click());
 $("bkImport").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value=""; if(!f) return;
   try{
     const data = JSON.parse(await f.text());
     if (data.app!=="sev-visit-forms" || !Array.isArray(data.children)) throw new Error("This isn't a Visit Forms backup file.");
-    if (!await ask("Replace your current details, agencies and child list with this backup ("+data.children.length+" children)?", "Replace")) return;
-    settings = migrateSettings(data.settings); children = migrateChildren(data.children, settings);
-    settings.changedAt = Date.now(); settings.backupAt = Date.now();
-    store.set("sev.children", children); saveSettings(); renderSetup(); renderBackupDot(); tell("Restored.");
+    const when = data.exported ? new Date(data.exported).toLocaleString() : "an unknown date";
+    if (!await ask("Restore from the backup made " + when + "? Anything in it that's missing on this phone is added. Nothing on this phone is deleted or changed.", "Restore")) return;
+    // details: take the backup's only if this phone has none yet; agencies and children: add missing ones
+    const bs = migrateSettings(data.settings);
+    if (!setupReady()) { for (const k of ["pLast","pFirst","discipline","verified"]) settings[k] = bs[k]; }
+    if (!settings.sig && bs.sig) settings.sig = bs.sig;
+    const haveAg = new Set(settings.agencies.map(a => a.id)); let nAg = 0;
+    bs.agencies.forEach(a => { if (!haveAg.has(a.id)) { settings.agencies.push(a); nAg++; } });
+    const haveCh = new Set(children.map(c => c.id)); let nCh = 0;
+    migrateChildren(data.children, settings).forEach(c => { if (!haveCh.has(c.id)) { children.push(c); nCh++; } });
+    const haveV = new Set((await dbAll("visits")).map(v => v.id)), haveS = new Set((await dbAll("sets")).map(x => x.id));
+    const addV = (data.visits||[]).filter(v => !haveV.has(v.id)), addS = (data.sets||[]).filter(x => !haveS.has(x.id));
+    await dbWrite((vs, ss) => { addV.forEach(v => vs.put(v)); addS.forEach(x => ss.put(x)); }, true);
+    store.set("sev.children", children); settings.backupAt = Date.now(); saveSettings();
+    renderSetup(); renderBackupDot(); renderBackupBanner();
+    tell("Restored. Added " + plural(nAg, "agency").replace("agencys","agencies") + ", " + plural(nCh, "child") + ", " + plural(addV.length, "visit") + " and " + plural(addS.length, "form") + ". Nothing was deleted.");
   }catch(err){ tell("Couldn't restore: "+err.message); }
 });
 
