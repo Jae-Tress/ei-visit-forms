@@ -50,6 +50,9 @@
   .list .item b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pill{border:0;border-radius:9px;padding:8px 12px;font-size:14px;font-weight:600;background:var(--soft);color:var(--accent);white-space:nowrap}
   .pill.red{background:#fbeceb;color:var(--danger)}
+  .list .item.stack{flex-wrap:wrap}
+  .btnrow{display:flex;gap:8px;width:100%;margin-top:8px}
+  .btnrow .pill{flex:1}.btnrow .pill.red{flex:0 0 44px}
   .total{margin-top:10px;padding:10px 12px;background:var(--soft);border-radius:10px;font-weight:600;color:var(--accent)}
   .err{color:var(--danger);font-weight:600;margin-top:10px}
   .hide{display:none!important}
@@ -142,7 +145,7 @@
     <h2 style="text-align:center" id="doneName"></h2>
     <p class="small" style="text-align:center">Saved under Forms on this phone. Share it to Files, Mail or Messages to keep a copy.</p>
     <button class="btn" id="doneShare">Share / Save PDF</button>
-    <button class="btn sec" id="doneView">View PDF</button>
+    <div class="row"><button class="btn sec" id="doneView">View PDF</button><button class="btn sec" id="doneDownload">Download</button></div>
     <button class="btn ghost" id="doneNew">Start another visit</button>
   </div>
 </section>
@@ -254,7 +257,7 @@
 </main>
 
 <div id="viewer" class="viewer hide">
-  <div class="vbar"><button class="pill" id="vwClose">Close</button><span id="vwName"></span><button class="pill" id="vwShare">Share</button></div>
+  <div class="vbar"><button class="pill" id="vwClose">Close</button><span id="vwName"></span><button class="pill" id="vwDownload">Download</button><button class="pill" id="vwShare">Share</button></div>
   <iframe id="vwFrame" title="Form preview"></iframe>
 </div>
 <div id="modal" class="modal hide" role="dialog" aria-modal="true">
@@ -366,6 +369,12 @@ const fromMin = n => { n = ((n%1440)+1440)%1440; return pad2(Math.floor(n/60))+"
 const childName = c => c.first + " " + c.last;
 const agencyName = id => (settings.agencies.find(a=>a.id===id)||{}).name || "";
 const safeFile = s => s.replace(/[^A-Za-z0-9 ._-]/g,"").replace(/\s+/g," ").trim();
+/* plain download: saves the file straight to Downloads (Files app on iPhone) */
+function downloadBlob(blob, name){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+document.getElementById("vwDownload").addEventListener("click", () => viewing && downloadBlob(viewing.blob, viewing.name));
 function b64ToBytes(b64){ const bin = atob(b64); const u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u; }
 const dataUrlToBytes = u => b64ToBytes(u.split(",")[1]);
 const sortedChildren = () => [...children].sort((a,b)=> (a.last+" "+a.first).localeCompare(b.last+" "+b.first));
@@ -572,7 +581,7 @@ $("makePdf").addEventListener("click", async () => {
       parentSigPng: sigUrl ? dataUrlToBytes(sigUrl) : null,
       practSigPng: settings.sig ? dataUrlToBytes(settings.sig) : null
     });
-    const name = safeFile(`SEVL ${c.last} ${c.first} ${v.dateISO} ${v.start.replace(":","")}`) + ".pdf";
+    const name = safeFile(`${c.last} ${c.first} ${v.dateISO} ${v.start.replace(":","")} SEVL`) + ".pdf";
     const rec = { id: uid("f"), name, created: Date.now(), child: childName(c), agency: v.agency, date: v.dateISO, time: fmtTime(v.start), blob: new Blob([bytes],{type:"application/pdf"}) };
     try { await dbPut(rec); } catch(e){ tell("The form was created but couldn't be stored in Forms on this phone. Share it now so it isn't lost."); }
     lastForm = rec;
@@ -605,6 +614,7 @@ $("vwClose").addEventListener("click", () => { $("viewer").classList.add("hide")
 $("vwShare").addEventListener("click", () => viewing && shareForm(viewing));
 $("doneShare").addEventListener("click", () => lastForm && shareForm(lastForm));
 $("doneView").addEventListener("click", () => lastForm && viewForm(lastForm));
+$("doneDownload").addEventListener("click", () => lastForm && downloadBlob(lastForm.blob, lastForm.name));
 $("doneNew").addEventListener("click", () => { $("vChild").value=""; vStart.set(""); $("vDate").value=todayISO(); show("visit"); });
 
 /* ---------- children ---------- */
@@ -681,16 +691,18 @@ async function renderForms(){
   $("formsClear").classList.toggle("hide", !all.length);
   if (!all.length){ box.innerHTML = '<div class="empty">No forms yet.</div>'; return; }
   for (const f of all){
-    const it = document.createElement("div"); it.className="item";
+    const it = document.createElement("div"); it.className="item stack";
     const g = document.createElement("div"); g.className="grow";
     const b = document.createElement("b"); b.textContent = f.child;
     const s = document.createElement("span"); s.className="small"; s.textContent = fmtMDY(f.date) + (f.time ? ", "+f.time : "") + (f.agency ? " · "+f.agency : "");
     g.append(b,s);
     const v = document.createElement("button"); v.className="pill"; v.textContent="View"; v.onclick = () => viewForm(f);
     const sh = document.createElement("button"); sh.className="pill"; sh.textContent="Share"; sh.onclick = () => shareForm(f);
+    const dl = document.createElement("button"); dl.className="pill"; dl.textContent="Download"; dl.onclick = () => downloadBlob(f.blob, f.name);
     const d = document.createElement("button"); d.className="pill red"; d.textContent="✕"; d.setAttribute("aria-label","Delete");
     d.onclick = async()=>{ if(await ask("Delete this form from the phone?\n"+f.child+", "+fmtMDY(f.date)+"\nMake sure it's been shared or saved first.", "Delete", true)){ await dbDel(f.id); renderForms(); } };
-    it.append(g,v,sh,d); box.appendChild(it);
+    const row = document.createElement("div"); row.className = "btnrow"; row.append(v, sh, dl, d);
+    it.append(g, row); box.appendChild(it);
   }
 }
 $("formsClear").addEventListener("click", async () => {

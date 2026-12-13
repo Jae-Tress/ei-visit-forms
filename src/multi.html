@@ -50,6 +50,9 @@
   .list .item b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pill{border:0;border-radius:9px;padding:8px 12px;font-size:14px;font-weight:600;background:var(--soft);color:var(--accent);white-space:nowrap}
   .pill.red{background:#fbeceb;color:var(--danger)}
+  .list .item.stack{flex-wrap:wrap}
+  .btnrow{display:flex;gap:8px;width:100%;margin-top:8px}
+  .btnrow .pill{flex:1}.btnrow .pill.red{flex:0 0 44px}
   .total{margin-top:10px;padding:10px 12px;background:var(--soft);border-radius:10px;font-weight:600;color:var(--accent)}
   .err{color:var(--danger);font-weight:600;margin-top:10px}
   .hide{display:none!important}
@@ -232,7 +235,7 @@
     <h2 id="stTitle"></h2>
     <p class="small" id="stSub" style="margin-top:-4px"></p>
     <div class="list" id="stKids"></div>
-    <button class="btn sec" id="stView" disabled>View PDF</button>
+    <div class="row"><button class="btn sec" id="stView" disabled>View PDF</button><button class="btn sec" id="stDownload" disabled>Download</button></div>
     <button class="btn" id="stShare" disabled>Share / Save PDF</button>
   </div>
   <div class="card">
@@ -292,7 +295,7 @@
 </main>
 
 <div id="viewer" class="viewer hide">
-  <div class="vbar"><button class="pill" id="vwClose">Close</button><span id="vwName"></span><button class="pill" id="vwShare">Share</button></div>
+  <div class="vbar"><button class="pill" id="vwClose">Close</button><span id="vwName"></span><button class="pill" id="vwDownload">Download</button><button class="pill" id="vwShare">Share</button></div>
   <iframe id="vwFrame" title="Form preview"></iframe>
 </div>
 <div id="modal" class="modal hide" role="dialog" aria-modal="true">
@@ -404,6 +407,12 @@ const fromMin = n => { n = ((n%1440)+1440)%1440; return pad2(Math.floor(n/60))+"
 const childName = c => c.first + " " + c.last;
 const agencyName = id => (settings.agencies.find(a=>a.id===id)||{}).name || "";
 const safeFile = s => s.replace(/[^A-Za-z0-9 ._-]/g,"").replace(/\s+/g," ").trim();
+/* plain download: saves the file straight to Downloads (Files app on iPhone) */
+function downloadBlob(blob, name){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+document.getElementById("vwDownload").addEventListener("click", () => viewing && downloadBlob(viewing.blob, viewing.name));
 function b64ToBytes(b64){ const bin = atob(b64); const u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u; }
 const dataUrlToBytes = u => b64ToBytes(u.split(",")[1]);
 const sortedChildren = () => [...children].sort((a,b)=> (a.last+" "+a.first).localeCompare(b.last+" "+b.first));
@@ -644,9 +653,11 @@ async function agencyPdf(kids, agency, practSig, practDate){
   }
   return new Blob([await out.save()], {type:"application/pdf"});
 }
-function agencyFileName(agency, rows){
-  const ds = rows.map(r => r.dateISO).sort(), a = ds[0], b = ds[ds.length-1];
-  return safeFile(`SEVL ${agency} ${a}${a!==b?" to "+b:""}`) + ".pdf";
+/* one child: lead with the child's name; several: lead with the agency */
+function agencyFileName(agency, rows, kids){
+  const ds = rows.map(r => r.dateISO).sort(), a = ds[0], b = ds[ds.length-1], span = a + (a!==b ? " to "+b : "");
+  const who = kids && kids.length === 1 ? kids[0].child.last + " " + kids[0].child.first + " " + agency : agency + " " + (kids ? kids.length : "") + " children";
+  return safeFile(`${who} ${span} SEVL`) + ".pdf";
 }
 
 let lastAgency = null;
@@ -849,7 +860,7 @@ $("grBack").addEventListener("click", () => show("forms"));
 $("grPreview").addEventListener("click", async () => {
   if (!group || !group.kids) return;
   const btn = $("grPreview"); btn.disabled = true; const t = btn.textContent; btn.textContent = "Building preview...";
-  try { viewBlob(await agencyPdf(group.kids, group.agency, null, null), "PREVIEW " + agencyFileName(group.agency, group.rows)); }
+  try { viewBlob(await agencyPdf(group.kids, group.agency, null, null), agencyFileName(group.agency, group.rows, group.kids).replace(/ SEVL\.pdf$/, " SEVL PREVIEW.pdf")); }
   catch(e){ tell("Couldn't build the preview: " + e.message); }
   btn.disabled = false; btn.textContent = t;
 });
@@ -889,15 +900,16 @@ async function renderSet(){
     pno += k.pages.length;
     g.append(b, sp); it.appendChild(g); box.appendChild(it);
   }
-  setBlob = null; setName = all.length ? agencyFileName(st.agency, all) : "";
-  $("stShare").disabled = $("stView").disabled = true; $("stShare").textContent = "Preparing PDF...";
+  setBlob = null; setName = all.length ? agencyFileName(st.agency, all, kids) : "";
+  $("stShare").disabled = $("stView").disabled = $("stDownload").disabled = true; $("stShare").textContent = "Preparing PDF...";
   if (!all.length) { $("stShare").textContent = "Share / Save PDF"; return; }
   try { const blob = await agencyPdf(kids, st.agency, st.practSig, st.practDate); if (setId === st.id) setBlob = blob; }
   catch(e){ tell("Couldn't build the PDF: " + e.message); }
-  $("stShare").disabled = $("stView").disabled = !setBlob;
+  $("stShare").disabled = $("stView").disabled = $("stDownload").disabled = !setBlob;
   $("stShare").textContent = "Share / Save PDF";
 }
 $("stView").addEventListener("click", () => setBlob && viewBlob(setBlob, setName));
+$("stDownload").addEventListener("click", () => setBlob && downloadBlob(setBlob, setName));
 $("stShare").addEventListener("click", () => setBlob && shareFile(setBlob, setName, "application/pdf"));
 $("stBack").addEventListener("click", () => show("forms"));
 $("stUndo").addEventListener("click", async () => {

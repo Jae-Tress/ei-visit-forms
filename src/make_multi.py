@@ -76,7 +76,7 @@ cut('<section id="v-forms" class="hide">', '<!-- ============ SETUP ============
     <h2 id="stTitle"></h2>
     <p class="small" id="stSub" style="margin-top:-4px"></p>
     <div class="list" id="stKids"></div>
-    <button class="btn sec" id="stView" disabled>View PDF</button>
+    <div class="row"><button class="btn sec" id="stView" disabled>View PDF</button><button class="btn sec" id="stDownload" disabled>Download</button></div>
     <button class="btn" id="stShare" disabled>Share / Save PDF</button>
   </div>
   <div class="card">
@@ -169,9 +169,11 @@ async function agencyPdf(kids, agency, practSig, practDate){
   }
   return new Blob([await out.save()], {type:"application/pdf"});
 }
-function agencyFileName(agency, rows){
-  const ds = rows.map(r => r.dateISO).sort(), a = ds[0], b = ds[ds.length-1];
-  return safeFile(`SEVL ${agency} ${a}${a!==b?" to "+b:""}`) + ".pdf";
+/* one child: lead with the child's name; several: lead with the agency */
+function agencyFileName(agency, rows, kids){
+  const ds = rows.map(r => r.dateISO).sort(), a = ds[0], b = ds[ds.length-1], span = a + (a!==b ? " to "+b : "");
+  const who = kids && kids.length === 1 ? kids[0].child.last + " " + kids[0].child.first + " " + agency : agency + " " + (kids ? kids.length : "") + " children";
+  return safeFile(`${who} ${span} SEVL`) + ".pdf";
 }
 
 let lastAgency = null;
@@ -313,7 +315,7 @@ $("grBack").addEventListener("click", () => show("forms"));
 $("grPreview").addEventListener("click", async () => {
   if (!group || !group.kids) return;
   const btn = $("grPreview"); btn.disabled = true; const t = btn.textContent; btn.textContent = "Building preview...";
-  try { viewBlob(await agencyPdf(group.kids, group.agency, null, null), "PREVIEW " + agencyFileName(group.agency, group.rows)); }
+  try { viewBlob(await agencyPdf(group.kids, group.agency, null, null), agencyFileName(group.agency, group.rows, group.kids).replace(/ SEVL\.pdf$/, " SEVL PREVIEW.pdf")); }
   catch(e){ tell("Couldn't build the preview: " + e.message); }
   btn.disabled = false; btn.textContent = t;
 });
@@ -353,15 +355,16 @@ async function renderSet(){
     pno += k.pages.length;
     g.append(b, sp); it.appendChild(g); box.appendChild(it);
   }
-  setBlob = null; setName = all.length ? agencyFileName(st.agency, all) : "";
-  $("stShare").disabled = $("stView").disabled = true; $("stShare").textContent = "Preparing PDF...";
+  setBlob = null; setName = all.length ? agencyFileName(st.agency, all, kids) : "";
+  $("stShare").disabled = $("stView").disabled = $("stDownload").disabled = true; $("stShare").textContent = "Preparing PDF...";
   if (!all.length) { $("stShare").textContent = "Share / Save PDF"; return; }
   try { const blob = await agencyPdf(kids, st.agency, st.practSig, st.practDate); if (setId === st.id) setBlob = blob; }
   catch(e){ tell("Couldn't build the PDF: " + e.message); }
-  $("stShare").disabled = $("stView").disabled = !setBlob;
+  $("stShare").disabled = $("stView").disabled = $("stDownload").disabled = !setBlob;
   $("stShare").textContent = "Share / Save PDF";
 }
 $("stView").addEventListener("click", () => setBlob && viewBlob(setBlob, setName));
+$("stDownload").addEventListener("click", () => setBlob && downloadBlob(setBlob, setName));
 $("stShare").addEventListener("click", () => setBlob && shareFile(setBlob, setName, "application/pdf"));
 $("stBack").addEventListener("click", () => show("forms"));
 $("stUndo").addEventListener("click", async () => {
