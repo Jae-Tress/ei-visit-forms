@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1f6f5c"/>
+  <!-- sheet with folded corner -->
+  <path d="M146 92 H318 L382 156 V420 H146 Z" fill="#ffffff"/>
+  <path d="M318 92 V156 H382 Z" fill="#cfe3dc"/>
+  <!-- form lines -->
+  <rect x="180" y="190" width="168" height="16" rx="8" fill="#c9d3d0"/>
+  <rect x="180" y="226" width="168" height="16" rx="8" fill="#c9d3d0"/>
+  <rect x="180" y="262" width="110" height="16" rx="8" fill="#c9d3d0"/>
+  <!-- signature line + squiggle -->
+  <rect x="180" y="370" width="168" height="6" rx="3" fill="#9aa7a3"/>
+  <path d="M186 352 C 200 318, 214 318, 220 344 S 240 372, 252 334 S 274 312, 282 346 S 306 364, 340 330"
+        fill="none" stroke="#0d1b4a" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
