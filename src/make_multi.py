@@ -1,4 +1,4 @@
-"""Derive multi.html from app.html: visits wait per child+agency; creating forms spreads all
+"""Build the app (multi.html) from the app.html base: visits wait per child+agency; creating forms spreads all
 waiting visits over as many PDFs as needed (10 rows per NJEIS-020 page)."""
 import os
 here = os.path.dirname(os.path.abspath(__file__))
@@ -13,9 +13,6 @@ def cut(start, end, new):
     h = h[:i] + new + h[j:]
 
 # ---- head ----
-rep('<meta name="apple-mobile-web-app-title" content="Visit Forms">', '<meta name="apple-mobile-web-app-title" content="Visit Forms+">')
-rep('<title>Visit Forms</title>', '<title>Visit Forms Multi</title>')
-h = h.replace('href="icons/', 'href="../icons/')
 rep('<p id="subtitle">NJEIS-020 Service Encounter Verification</p>', '<p id="subtitle">NJEIS-020 · up to 10 visits per form</p>')
 rep('  .ok{font-size:42px;text-align:center;margin:4px 0}\n', '''  .ok{font-size:42px;text-align:center;margin:4px 0}
   .target{font-size:15px;font-weight:600;color:var(--accent);background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:12px}
