@@ -573,7 +573,7 @@ function SignaturePad(canvas, onChange){
 
 /* ---------- navigation ---------- */
 const VIEWS = ["visit","review","done","children","childedit","forms","group","set","setup"];
-const TITLES = {visit:"New visit",review:"Review & sign",done:"Form ready",children:"Children",childedit:"Child",forms:"Forms",group:"Waiting visits",set:"Forms made",setup:"Setup"};
+const TITLES = {visit:"New visit",review:"Review & sign",done:"Visit saved",children:"Children",childedit:"Child",forms:"Forms",group:"Waiting visits",set:"Forms made",setup:"Setup"};
 function show(v){
   VIEWS.forEach(x => $("v-"+x).classList.toggle("hide", x!==v));
   $("title").textContent = TITLES[v];

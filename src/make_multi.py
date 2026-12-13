@@ -108,6 +108,7 @@ async function dbWrite(fn){ const d = await db(); return new Promise((res,rej)=>
 # ---- navigation ----
 rep('const VIEWS = ["visit","review","done","children","childedit","forms","setup"];', 'const VIEWS = ["visit","review","done","children","childedit","forms","group","set","setup"];')
 rep('forms:"Forms",setup:"Setup"};', 'forms:"Forms",group:"Waiting visits",set:"Forms made",setup:"Setup"};')
+rep('done:"Form ready"', 'done:"Visit saved"')
 rep('const tab = {review:"visit",done:"visit",childedit:"children"}[v] || v;', 'const tab = {review:"visit",done:"visit",childedit:"children",group:"forms",set:"forms"}[v] || v;')
 
 # ---- review: say where it goes ----
