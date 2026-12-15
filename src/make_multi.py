@@ -150,7 +150,7 @@ async function pageBytes(rows, child, agency, practSig, practDate){
     monthYear: monthYearOf(rows),
     cLast: c.last, cFirst: c.first, mi: c.mi, dob: fmtMDY(c.dob), county: c.county, childId: c.childId,
     rows: rows.map(r => ({ serviceDate: fmtMDYs(r.dateISO), status: r.status, type: r.type, location: r.location,
-      start: fmtTime(r.start), end: fmtTime(r.end), total: r.minutes+" min", verified: r.verified,
+      start: fmtTime(r.start), end: fmtTime(r.end), total: r.minutes+" min",
       sigPng: r.sig ? dataUrlToBytes(r.sig) : null })),
     practSigPng: practSig ? dataUrlToBytes(practSig) : null,
     practDate: practDate ? fmtMDY(practDate) : ""
@@ -180,7 +180,7 @@ $("makePdf").addEventListener("click", async () => {
     const v = currentVisit, c = v.child;
     const rec = { id: uid("v"), childId: c.id, agencyId: v.agencyId, agency: v.agency, child: childSnap(c),
       dateISO: v.dateISO, status: v.status, type: v.type, location: v.location, start: v.start, end: v.end, minutes: v.minutes,
-      sig: parentPad.toPng(), verified: !!settings.verified, added: Date.now(), setId: null };
+      sig: parentPad.toPng(), added: Date.now(), setId: null };
     await dbWrite(vs => vs.put(rec));
     const waiting = await waitingAgency(v.agencyId), kids = byChild(waiting);
     const pages = kids.reduce((t,k)=>t+pageCount(k.rows.length),0);
@@ -453,7 +453,7 @@ $("bkImport").addEventListener("change", async e => {
     if (!await ask("Restore from the backup made " + when + "? Anything in it that's missing on this phone is added. Nothing on this phone is deleted or changed.", "Restore")) return;
     // details: take the backup's only if this phone has none yet; agencies and children: add missing ones
     const bs = migrateSettings(data.settings);
-    if (!setupReady()) { for (const k of ["pLast","pFirst","discipline","verified"]) settings[k] = bs[k]; }
+    if (!setupReady()) { for (const k of ["pLast","pFirst","discipline"]) settings[k] = bs[k]; }
     if (!settings.sig && bs.sig) settings.sig = bs.sig;
     const haveAg = new Set(settings.agencies.map(a => a.id)); let nAg = 0;
     bs.agencies.forEach(a => { if (!haveAg.has(a.id)) { settings.agencies.push(a); nAg++; } });

@@ -216,9 +216,6 @@
       <div><label for="sFirst">Your first name</label><input id="sFirst"></div>
     </div>
     <label for="sDisc">Discipline / position title</label><input id="sDisc">
-    <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;margin-top:14px">
-      <input type="checkbox" id="sVerify" style="width:22px;height:22px;flex:none"> Tick the “Verification” box on each form
-    </label>
   </div>
   <div class="card">
     <h2>Agencies</h2>
@@ -577,7 +574,6 @@ $("makePdf").addEventListener("click", async () => {
       serviceDate: fmtMDYs(v.dateISO), status: v.status, type: v.type, location: v.location,
       start: fmtTime(v.start), end: fmtTime(v.end), total: v.minutes+" min",
       practDate: settings.sig ? fmtMDY(v.dateISO) : "",
-      verified: !!settings.verified,
       parentSigPng: sigUrl ? dataUrlToBytes(sigUrl) : null,
       practSigPng: settings.sig ? dataUrlToBytes(settings.sig) : null
     });
@@ -726,19 +722,18 @@ function addAgencyRow(a){
 }
 function renderSetup(){
   $("sLast").value=settings.pLast; $("sFirst").value=settings.pFirst; $("sDisc").value=settings.discipline;
-  $("sVerify").checked=!!settings.verified; $("sSaved").classList.add("hide"); $("sErr").classList.add("hide");
+  $("sSaved").classList.add("hide"); $("sErr").classList.add("hide");
   $("sAgencies").innerHTML = ""; agencyRows = [];
   (settings.agencies.length ? settings.agencies : [null]).forEach(addAgencyRow);
   renderMySig(); renderBackupInfo();
 }
-$("sVerify").addEventListener("change", () => { settings.verified = $("sVerify").checked; touch(); saveSettings(); renderBackupDot(); });
 $("sAddAgency").addEventListener("click", () => { addAgencyRow(null); agencyRows[agencyRows.length-1].inp.focus(); });
 $("sSave").addEventListener("click", () => {
   const ags = agencyRows.map(r => ({id:r.id, name:r.inp.value.trim()})).filter(a => a.name);
   if (!ags.length){ $("sErr").textContent = "Add at least one agency."; $("sErr").classList.remove("hide"); return; }
   settings.agencies = ags;
   settings.pLast=$("sLast").value.trim(); settings.pFirst=$("sFirst").value.trim();
-  settings.discipline=$("sDisc").value.trim(); settings.verified=$("sVerify").checked;
+  settings.discipline=$("sDisc").value.trim();
   const ids = new Set(ags.map(a=>a.id)); children.forEach(c => { if (c.agencyId && !ids.has(c.agencyId)) c.agencyId = ""; });
   touch(); store.set("sev.children", children);
   if (saveSettings()){ $("sErr").classList.add("hide"); $("sSaved").classList.remove("hide"); renderBackupInfo(); renderBackupDot(); }

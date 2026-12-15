@@ -1,6 +1,7 @@
 // Multi-row PDF fill for the NJEIS-020 form (monthly version). Needs global PDFLib.
 // d = { agency, pLast, pFirst, discipline, monthYear, cLast, cFirst, mi, dob, county, childId,
-//       rows: [{ serviceDate, status, type, location, start, end, total, sigPng, verified }] (max 10),
+//       rows: [{ serviceDate, status, type, location, start, end, total, sigPng }] (max 10),
+// The Verification column is left blank: it is filled in at a later step, outside this app.
 //       practSigPng, practDate }
 async function buildSevPdfMulti(tplBytes, d) {
   const { PDFDocument, StandardFonts } = PDFLib;
@@ -34,7 +35,7 @@ async function buildSevPdfMulti(tplBytes, d) {
   } catch (e) {}
 
   const rows = (d.rows || []).slice(0, 10);
-  const sigBoxes = [], checkBoxes = [];
+  const sigBoxes = [];
   for (let i = 1; i <= 10; i++) {
     const r = rows[i - 1] || {};
     set('Service date' + i, r.serviceDate, 8);
@@ -47,7 +48,6 @@ async function buildSevPdfMulti(tplBytes, d) {
     const sigName = 'ParentCaregiver Signature Verifying Services ReceivedRow' + i;
     sigBoxes.push(rectOf(sigName));
     set(sigName, '', 9);
-    checkBoxes.push(rectOf('Check Box.' + (i - 1)));
   }
   set('Practitioner Signature', '', 9);
   set('Date', d.practDate || '', 9);
@@ -64,16 +64,7 @@ async function buildSevPdfMulti(tplBytes, d) {
     const w = img.width * s, h = img.height * s;
     page.drawImage(img, { x: box[0] + pad, y: box[1] + pad + (bh - h) / 2, width: w, height: h });
   }
-  let zapf = null;
-  for (let i = 0; i < rows.length; i++) {
-    await drawSig(rows[i].sigPng, sigBoxes[i]);
-    if (rows[i].verified) {
-      // Same ✔ (Zapf Dingbats "4") the form shows when its box is tapped, at the form's own size/offset.
-      zapf = zapf || await doc.embedFont(StandardFonts.ZapfDingbats);
-      const b = checkBoxes[i];
-      page.drawText('✔', { x: b[0] + 17.58, y: b[1] + 4.08, size: 14.53, font: zapf });
-    }
-  }
+  for (let i = 0; i < rows.length; i++) await drawSig(rows[i].sigPng, sigBoxes[i]);
   await drawSig(d.practSigPng, [120, 306, 327, 322]);
   return await doc.save();
 }

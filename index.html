@@ -259,9 +259,6 @@
       <div><label for="sFirst">Your first name</label><input id="sFirst"></div>
     </div>
     <label for="sDisc">Discipline / position title</label><input id="sDisc">
-    <label style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;margin-top:14px">
-      <input type="checkbox" id="sVerify" style="width:22px;height:22px;flex:none"> Tick the “Verification” box on each form
-    </label>
   </div>
   <div class="card">
     <h2>Agencies</h2>
@@ -339,7 +336,8 @@
 </script>
 <script>// Multi-row PDF fill for the NJEIS-020 form (monthly version). Needs global PDFLib.
 // d = { agency, pLast, pFirst, discipline, monthYear, cLast, cFirst, mi, dob, county, childId,
-//       rows: [{ serviceDate, status, type, location, start, end, total, sigPng, verified }] (max 10),
+//       rows: [{ serviceDate, status, type, location, start, end, total, sigPng }] (max 10),
+// The Verification column is left blank: it is filled in at a later step, outside this app.
 //       practSigPng, practDate }
 async function buildSevPdfMulti(tplBytes, d) {
   const { PDFDocument, StandardFonts } = PDFLib;
@@ -373,7 +371,7 @@ async function buildSevPdfMulti(tplBytes, d) {
   } catch (e) {}
 
   const rows = (d.rows || []).slice(0, 10);
-  const sigBoxes = [], checkBoxes = [];
+  const sigBoxes = [];
   for (let i = 1; i <= 10; i++) {
     const r = rows[i - 1] || {};
     set('Service date' + i, r.serviceDate, 8);
@@ -386,7 +384,6 @@ async function buildSevPdfMulti(tplBytes, d) {
     const sigName = 'ParentCaregiver Signature Verifying Services ReceivedRow' + i;
     sigBoxes.push(rectOf(sigName));
     set(sigName, '', 9);
-    checkBoxes.push(rectOf('Check Box.' + (i - 1)));
   }
   set('Practitioner Signature', '', 9);
   set('Date', d.practDate || '', 9);
@@ -403,16 +400,7 @@ async function buildSevPdfMulti(tplBytes, d) {
     const w = img.width * s, h = img.height * s;
     page.drawImage(img, { x: box[0] + pad, y: box[1] + pad + (bh - h) / 2, width: w, height: h });
   }
-  let zapf = null;
-  for (let i = 0; i < rows.length; i++) {
-    await drawSig(rows[i].sigPng, sigBoxes[i]);
-    if (rows[i].verified) {
-      // Same ✔ (Zapf Dingbats "4") the form shows when its box is tapped, at the form's own size/offset.
-      zapf = zapf || await doc.embedFont(StandardFonts.ZapfDingbats);
-      const b = checkBoxes[i];
-      page.drawText('✔', { x: b[0] + 17.58, y: b[1] + 4.08, size: 14.53, font: zapf });
-    }
-  }
+  for (let i = 0; i < rows.length; i++) await drawSig(rows[i].sigPng, sigBoxes[i]);
   await drawSig(d.practSigPng, [120, 306, 327, 322]);
   return await doc.save();
 }
@@ -741,7 +729,7 @@ async function pageBytes(rows, child, agency, practSig, practDate){
     monthYear: monthYearOf(rows),
     cLast: c.last, cFirst: c.first, mi: c.mi, dob: fmtMDY(c.dob), county: c.county, childId: c.childId,
     rows: rows.map(r => ({ serviceDate: fmtMDYs(r.dateISO), status: r.status, type: r.type, location: r.location,
-      start: fmtTime(r.start), end: fmtTime(r.end), total: r.minutes+" min", verified: r.verified,
+      start: fmtTime(r.start), end: fmtTime(r.end), total: r.minutes+" min",
       sigPng: r.sig ? dataUrlToBytes(r.sig) : null })),
     practSigPng: practSig ? dataUrlToBytes(practSig) : null,
     practDate: practDate ? fmtMDY(practDate) : ""
@@ -771,7 +759,7 @@ $("makePdf").addEventListener("click", async () => {
     const v = currentVisit, c = v.child;
     const rec = { id: uid("v"), childId: c.id, agencyId: v.agencyId, agency: v.agency, child: childSnap(c),
       dateISO: v.dateISO, status: v.status, type: v.type, location: v.location, start: v.start, end: v.end, minutes: v.minutes,
-      sig: parentPad.toPng(), verified: !!settings.verified, added: Date.now(), setId: null };
+      sig: parentPad.toPng(), added: Date.now(), setId: null };
     await dbWrite(vs => vs.put(rec));
     const waiting = await waitingAgency(v.agencyId), kids = byChild(waiting);
     const pages = kids.reduce((t,k)=>t+pageCount(k.rows.length),0);
@@ -1048,19 +1036,18 @@ function addAgencyRow(a){
 }
 function renderSetup(){
   $("sLast").value=settings.pLast; $("sFirst").value=settings.pFirst; $("sDisc").value=settings.discipline;
-  $("sVerify").checked=!!settings.verified; $("sSaved").classList.add("hide"); $("sErr").classList.add("hide");
+  $("sSaved").classList.add("hide"); $("sErr").classList.add("hide");
   $("sAgencies").innerHTML = ""; agencyRows = [];
   (settings.agencies.length ? settings.agencies : [null]).forEach(addAgencyRow);
   renderMySig(); renderBackupInfo();
 }
-$("sVerify").addEventListener("change", () => { settings.verified = $("sVerify").checked; touch(); saveSettings(); renderBackupDot(); });
 $("sAddAgency").addEventListener("click", () => { addAgencyRow(null); agencyRows[agencyRows.length-1].inp.focus(); });
 $("sSave").addEventListener("click", () => {
   const ags = agencyRows.map(r => ({id:r.id, name:r.inp.value.trim()})).filter(a => a.name);
   if (!ags.length){ $("sErr").textContent = "Add at least one agency."; $("sErr").classList.remove("hide"); return; }
   settings.agencies = ags;
   settings.pLast=$("sLast").value.trim(); settings.pFirst=$("sFirst").value.trim();
-  settings.discipline=$("sDisc").value.trim(); settings.verified=$("sVerify").checked;
+  settings.discipline=$("sDisc").value.trim();
   const ids = new Set(ags.map(a=>a.id)); children.forEach(c => { if (c.agencyId && !ids.has(c.agencyId)) c.agencyId = ""; });
   touch(); store.set("sev.children", children);
   if (saveSettings()){ $("sErr").classList.add("hide"); $("sSaved").classList.remove("hide"); renderBackupInfo(); renderBackupDot(); }
@@ -1129,7 +1116,7 @@ $("bkImport").addEventListener("change", async e => {
     if (!await ask("Restore from the backup made " + when + "? Anything in it that's missing on this phone is added. Nothing on this phone is deleted or changed.", "Restore")) return;
     // details: take the backup's only if this phone has none yet; agencies and children: add missing ones
     const bs = migrateSettings(data.settings);
-    if (!setupReady()) { for (const k of ["pLast","pFirst","discipline","verified"]) settings[k] = bs[k]; }
+    if (!setupReady()) { for (const k of ["pLast","pFirst","discipline"]) settings[k] = bs[k]; }
     if (!settings.sig && bs.sig) settings.sig = bs.sig;
     const haveAg = new Set(settings.agencies.map(a => a.id)); let nAg = 0;
     bs.agencies.forEach(a => { if (!haveAg.has(a.id)) { settings.agencies.push(a); nAg++; } });
