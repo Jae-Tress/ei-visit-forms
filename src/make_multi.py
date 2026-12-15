@@ -60,6 +60,7 @@ cut('<section id="v-forms" class="hide">', '<!-- ============ SETUP ============
   </div>
   <div class="card">
     <button class="btn sec" id="grPreview" style="margin-top:0">Preview (without your signature)</button>
+    <button class="btn sec hide" id="grPreviewInv">Preview invoice</button>
     <label for="grDate">Date you sign</label>
     <input id="grDate" type="date">
     <p class="small" style="margin:8px 0 0">Adds your signature and this date under “I certify…” on every page. The visits then move to Forms made.</p>
@@ -75,6 +76,14 @@ cut('<section id="v-forms" class="hide">', '<!-- ============ SETUP ============
     <div class="list" id="stKids"></div>
     <div class="row"><button class="btn sec" id="stView" disabled>View PDF</button><button class="btn sec" id="stDownload" disabled>Download</button></div>
     <button class="btn" id="stShare" disabled>Share / Save PDF</button>
+  </div>
+  <div class="card hide" id="invCard">
+    <h2>Invoice</h2>
+    <p class="small" id="invSub" style="margin-top:-4px"></p>
+    <div class="notice hide" id="invWarn" style="margin:0 0 6px"></div>
+    <div class="row"><button class="btn sec" id="invView" disabled>View invoice</button><button class="btn sec" id="invDownload" disabled>Download</button></div>
+    <button class="btn sec" id="invShare" disabled>Share invoice</button>
+    <button class="btn" id="stShareBoth" disabled>Share / Save form + invoice</button>
   </div>
   <div class="card">
     <button class="btn sec" id="stUndo" style="margin-top:0">Undo: put visits back to waiting</button>
@@ -221,7 +230,37 @@ $("doneNew").addEventListener("click", () => { $("vChild").value=""; vStart.set(
 ''')
 
 # ---- forms tab logic ----
-cut('/* ---------- forms ---------- */', '/* ---------- setup ---------- */', r'''/* ---------- forms ---------- */
+cut('/* ---------- forms ---------- */', '/* ---------- setup ---------- */', r'''/* ---------- invoice (agencies that need one, e.g. Classic) ---------- */
+const NOT_BILLED = new Set(["2","3"]);   // practitioner / family missed or cancelled
+const money = n => n.toLocaleString("en-US", {style:"currency", currency:"USD"});
+const shortDate = iso => (+iso.slice(5,7)) + "/" + (+iso.slice(8,10));
+function invoiceAgency(agencyId, agencyName){
+  const a = settings.agencies.find(x => x.id === agencyId);
+  if (a) return a.invoice ? a : null;
+  return /classic/i.test(agencyName || "") ? { invoice: true, rate: 70 } : null;
+}
+/* kids: [{child, pages:[visits...]}] -> invoice rows, one per child with billable visits */
+function invoiceRows(kids, rate){
+  const rows = [];
+  for (const k of kids){
+    const v = k.pages.flat().filter(r => !NOT_BILLED.has(String(r.status))).sort(byDate);
+    if (!v.length) continue;
+    rows.push({ child: k.child.first + " " + k.child.last, dates: v.map(r => shortDate(r.dateISO)).join(", "), hours: v.length, amount: money(v.length * rate), n: v.length });
+  }
+  return rows;
+}
+async function invoiceBlob(kids, agency){
+  const rows = invoiceRows(kids, agency.rate), hours = rows.reduce((t,r)=>t+r.n,0);
+  const bytes = await buildInvoicePdf({ name: (settings.pFirst + " " + settings.pLast).trim(), addr1: settings.addr1||"", addr2: settings.addr2||"", phone: settings.phone||"",
+    rows, totalHours: hours, totalAmount: money(hours * agency.rate) });
+  return { blob: new Blob([bytes], {type:"application/pdf"}), rows, hours, total: money(hours * agency.rate) };
+}
+function invoiceFileName(agencyName, visits){
+  const ds = visits.map(r => r.dateISO).sort(), a = ds[0], b = ds[ds.length-1];
+  return safeFile(`${agencyName} Invoice ${a}${a!==b?" to "+b:""}`) + ".pdf";
+}
+
+/* ---------- forms ---------- */
 /* older saved sets (one child each) read as a one-child agency file */
 const setKids = st => st.kids || [{ childId: st.childId, child: st.child, pages: st.pages || [] }];
 async function renderForms(){
@@ -307,6 +346,7 @@ async function renderGroup(){
     });
   }
   if (!$("grDate").value) $("grDate").value = todayISO();
+  $("grPreviewInv").classList.toggle("hide", !invoiceAgency(group.agencyId, group.agency));
 }
 $("grBack").addEventListener("click", () => show("forms"));
 $("grPreview").addEventListener("click", async () => {
@@ -315,6 +355,11 @@ $("grPreview").addEventListener("click", async () => {
   try { viewBlob(await agencyPdf(group.kids, group.agency, null, null), agencyFileName(group.agency, group.rows, group.kids).replace(/ SEVL\.pdf$/, " SEVL PREVIEW.pdf")); }
   catch(e){ tell("Couldn't build the preview: " + e.message); }
   btn.disabled = false; btn.textContent = t;
+});
+$("grPreviewInv").addEventListener("click", async () => {
+  const ag = group && invoiceAgency(group.agencyId, group.agency); if (!ag) return;
+  try { const inv = await invoiceBlob(group.kids, ag); viewBlob(inv.blob, invoiceFileName(group.agency, group.rows).replace(/\.pdf$/, " PREVIEW.pdf")); }
+  catch(e){ tell("Couldn't build the invoice: " + e.message); }
 });
 $("grMake").addEventListener("click", async () => {
   if (!group || !group.rows || !group.rows.length) return;
@@ -352,6 +397,8 @@ async function renderSet(){
     pno += k.pages.length;
     g.append(b, sp); it.appendChild(g); box.appendChild(it);
   }
+  invBlob = null; $("invCard").classList.add("hide"); $("invSub").textContent = ""; $("invWarn").classList.add("hide");
+  ["invView","invDownload","invShare","stShareBoth"].forEach(id => $(id).disabled = true);
   setBlob = null; setName = all.length ? agencyFileName(st.agency, all, kids) : "";
   $("stShare").disabled = $("stView").disabled = $("stDownload").disabled = true; $("stShare").textContent = "Preparing PDF...";
   if (!all.length) { $("stShare").textContent = "Share / Save PDF"; return; }
@@ -359,7 +406,32 @@ async function renderSet(){
   catch(e){ tell("Couldn't build the PDF: " + e.message); }
   $("stShare").disabled = $("stView").disabled = $("stDownload").disabled = !setBlob;
   $("stShare").textContent = "Share / Save PDF";
+  await renderInvoice(st, kids, all);
 }
+let invBlob = null, invName = "";
+async function renderInvoice(st, kids, all){
+  const ag = invoiceAgency(st.agencyId, st.agency);
+  invBlob = null; $("invCard").classList.toggle("hide", !ag || !all.length);
+  ["invView","invDownload","invShare","stShareBoth"].forEach(id => $(id).disabled = true);
+  if (!ag || !all.length) return;
+  const missing = [!settings.addr1 && !settings.addr2 ? "address" : "", !settings.phone ? "phone" : ""].filter(Boolean);
+  $("invWarn").classList.toggle("hide", !missing.length);
+  $("invWarn").textContent = "Your " + missing.join(" and ") + " " + (missing.length > 1 ? "are" : "is") + " blank on the invoice. Add " + (missing.length > 1 ? "them" : "it") + " in Setup.";
+  try {
+    const inv = await invoiceBlob(kids, ag);
+    if (setId !== st.id) return;
+    invBlob = inv.blob; invName = invoiceFileName(st.agency, all);
+    const skipped = all.length - inv.hours;
+    $("invSub").textContent = plural(inv.rows.length, "child") + " · " + plural(inv.hours, "hour") + " at " + money(ag.rate) + "/hr · Total " + inv.total +
+      (skipped ? " · " + plural(skipped, "missed/cancelled visit") + " not billed" : "");
+    ["invView","invDownload","invShare"].forEach(id => $(id).disabled = false);
+    $("stShareBoth").disabled = !setBlob;
+  } catch(e){ tell("Couldn't build the invoice: " + e.message); }
+}
+$("invView").addEventListener("click", () => invBlob && viewBlob(invBlob, invName));
+$("invDownload").addEventListener("click", () => invBlob && downloadBlob(invBlob, invName));
+$("invShare").addEventListener("click", () => invBlob && shareFile(invBlob, invName, "application/pdf"));
+$("stShareBoth").addEventListener("click", () => setBlob && invBlob && shareFiles([new File([setBlob], setName, {type:"application/pdf"}), new File([invBlob], invName, {type:"application/pdf"})]));
 $("stView").addEventListener("click", () => setBlob && viewBlob(setBlob, setName));
 $("stDownload").addEventListener("click", () => setBlob && downloadBlob(setBlob, setName));
 $("stShare").addEventListener("click", () => setBlob && shareFile(setBlob, setName, "application/pdf"));
@@ -453,7 +525,7 @@ $("bkImport").addEventListener("change", async e => {
     if (!await ask("Restore from the backup made " + when + "? Anything in it that's missing on this phone is added. Nothing on this phone is deleted or changed.", "Restore")) return;
     // details: take the backup's only if this phone has none yet; agencies and children: add missing ones
     const bs = migrateSettings(data.settings);
-    if (!setupReady()) { for (const k of ["pLast","pFirst","discipline"]) settings[k] = bs[k]; }
+    if (!setupReady()) { for (const k of ["pLast","pFirst","discipline","addr1","addr2","phone"]) settings[k] = bs[k]; }
     if (!settings.sig && bs.sig) settings.sig = bs.sig;
     const haveAg = new Set(settings.agencies.map(a => a.id)); let nAg = 0;
     bs.agencies.forEach(a => { if (!haveAg.has(a.id)) { settings.agencies.push(a); nAg++; } });
@@ -472,6 +544,6 @@ $("bkImport").addEventListener("change", async e => {
 # show the banner whenever the visit screen is drawn
 rep('function renderVisit(){\n', 'function renderVisit(){\n  renderBackupBanner();\n')
 
-rep('<script>/*FILLJS*/</script>', '<script>/*FILLMULTI*/</script>')
+rep('<script>/*FILLJS*/</script>', '<script>/*FILLMULTI*/</script>\n<script>/*INVOICE*/</script>')
 open(os.path.join(here, 'multi.html'), 'w').write(h)
 print('multi.html written', len(h))

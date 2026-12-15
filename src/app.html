@@ -69,7 +69,11 @@
   .slot .top{display:flex;gap:6px;margin-bottom:8px}
   .slot .day{flex:1}
   .x-btn{flex:none;border:0;background:#fbeceb;color:var(--danger);border-radius:9px;width:38px;min-height:44px;font-size:16px;font-weight:700}
-  .agrow{display:flex;gap:6px;margin-top:8px}
+  .agrow{display:flex;gap:6px}
+  .agbox{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fafbfc}
+  .agopt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px;color:var(--ink)}
+  .agopt input[type=checkbox]{flex:none}
+  .agopt .rate{width:84px;flex:none;padding:8px 10px}
   /* review / sign */
   .review dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:17px}
   .review dt{color:var(--muted)}.review dd{margin:0;font-weight:600}
@@ -216,6 +220,9 @@
       <div><label for="sFirst">Your first name</label><input id="sFirst"></div>
     </div>
     <label for="sDisc">Discipline / position title</label><input id="sDisc">
+    <label for="sAddr1">Address (for invoices)</label><input id="sAddr1" placeholder="Street" autocomplete="address-line1">
+    <input id="sAddr2" placeholder="City, State ZIP" autocomplete="address-line2" style="margin-top:8px">
+    <label for="sPhone">Phone # (for invoices)</label><input id="sPhone" type="tel" autocomplete="tel">
   </div>
   <div class="card">
     <h2>Agencies</h2>
@@ -292,10 +299,13 @@ const store = {
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ tell("Couldn't save on this phone: " + e.message); return false; } }
 };
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-const DEFAULT_SETTINGS = {agencies:[],pLast:"",pFirst:"",discipline:"",verified:false,sig:null,changedAt:0,backupAt:0};
+const DEFAULT_SETTINGS = {agencies:[],pLast:"",pFirst:"",discipline:"",addr1:"",addr2:"",phone:"",verified:false,sig:null,changedAt:0,backupAt:0};
 function migrateSettings(s){
   s = Object.assign({}, DEFAULT_SETTINGS, s||{});
   if (typeof s.agency === "string"){ if (s.agency.trim() && !s.agencies.length) s.agencies = [{id:uid("a"), name:s.agency.trim()}]; delete s.agency; }
+  s.agencies = s.agencies.map(a => Object.assign({}, a, {
+    invoice: typeof a.invoice === "boolean" ? a.invoice : /classic/i.test(a.name || ""),
+    rate: a.rate > 0 ? +a.rate : 70 }));
   return s;
 }
 function migrateChildren(list, s){
@@ -708,11 +718,19 @@ $("formsClear").addEventListener("click", async () => {
 /* ---------- setup ---------- */
 let agencyRows = [];
 function addAgencyRow(a){
+  const box = document.createElement("div"); box.className = "agbox";
   const row = document.createElement("div"); row.className = "agrow";
   const inp = document.createElement("input"); inp.placeholder = "Agency name"; inp.value = a ? a.name : "";
   const x = document.createElement("button"); x.type="button"; x.className="x-btn"; x.textContent="✕"; x.setAttribute("aria-label","Remove agency");
-  row.append(inp, x); $("sAgencies").appendChild(row);
-  const r = { id: a ? a.id : uid("a"), inp, row };
+  row.append(inp, x);
+  const opt = document.createElement("label"); opt.className = "agopt";
+  const inv = document.createElement("input"); inv.type = "checkbox"; inv.checked = a ? !!a.invoice : false;
+  const rate = document.createElement("input"); rate.className = "rate"; rate.type = "number"; rate.inputMode = "decimal"; rate.min = "0"; rate.step = "1";
+  rate.value = a && a.rate > 0 ? a.rate : 70; rate.setAttribute("aria-label", "Invoice rate per hour");
+  opt.append(inv, document.createTextNode("Also makes an invoice at $"), rate, document.createTextNode("/hr"));
+  inp.addEventListener("input", () => { if (!a && /classic/i.test(inp.value)) inv.checked = true; });
+  box.append(row, opt); $("sAgencies").appendChild(box);
+  const r = { id: a ? a.id : uid("a"), inp, row: box, inv, rate };
   x.onclick = async () => {
     const used = children.filter(c => c.agencyId===r.id).length;
     if (used && !await ask(used+" child"+(used>1?"ren use":" uses")+" this agency. Remove it anyway? You'll need to pick a new agency for them.", "Remove", true)) return;
@@ -722,6 +740,7 @@ function addAgencyRow(a){
 }
 function renderSetup(){
   $("sLast").value=settings.pLast; $("sFirst").value=settings.pFirst; $("sDisc").value=settings.discipline;
+  $("sAddr1").value=settings.addr1||""; $("sAddr2").value=settings.addr2||""; $("sPhone").value=settings.phone||"";
   $("sSaved").classList.add("hide"); $("sErr").classList.add("hide");
   $("sAgencies").innerHTML = ""; agencyRows = [];
   (settings.agencies.length ? settings.agencies : [null]).forEach(addAgencyRow);
@@ -729,11 +748,12 @@ function renderSetup(){
 }
 $("sAddAgency").addEventListener("click", () => { addAgencyRow(null); agencyRows[agencyRows.length-1].inp.focus(); });
 $("sSave").addEventListener("click", () => {
-  const ags = agencyRows.map(r => ({id:r.id, name:r.inp.value.trim()})).filter(a => a.name);
+  const ags = agencyRows.map(r => ({id:r.id, name:r.inp.value.trim(), invoice:r.inv.checked, rate: +r.rate.value > 0 ? +r.rate.value : 70})).filter(a => a.name);
   if (!ags.length){ $("sErr").textContent = "Add at least one agency."; $("sErr").classList.remove("hide"); return; }
   settings.agencies = ags;
   settings.pLast=$("sLast").value.trim(); settings.pFirst=$("sFirst").value.trim();
   settings.discipline=$("sDisc").value.trim();
+  settings.addr1=$("sAddr1").value.trim(); settings.addr2=$("sAddr2").value.trim(); settings.phone=$("sPhone").value.trim();
   const ids = new Set(ags.map(a=>a.id)); children.forEach(c => { if (c.agencyId && !ids.has(c.agencyId)) c.agencyId = ""; });
   touch(); store.set("sev.children", children);
   if (saveSettings()){ $("sErr").classList.add("hide"); $("sSaved").classList.remove("hide"); renderBackupInfo(); renderBackupDot(); }
