@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Visit Forms">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f4f5f7">
+<title>Visit Forms</title>
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#fff; --ink:#1b1f24; --muted:#636b75; --line:#dde1e6;
+    --accent:#1f6f5c; --accent-ink:#fff; --danger:#b3261e; --soft:#e8f2ef; --warn:#fbf7e9; --warnline:#efe3b8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;border-bottom:1px solid var(--line)}
+  header h1{margin:0;font-size:20px}
+  header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  main{padding:14px 14px calc(90px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  nav button{position:relative;flex:1;border:0;background:none;padding:10px 4px 12px;font-size:13px;color:var(--muted);font-weight:600}
+  nav button.on{color:var(--accent)}
+  nav button span{display:block;font-size:20px;line-height:1.1}
+  nav button i{position:absolute;top:8px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:#d9822b}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h2{margin:0 0 10px;font-size:17px}
+  label,.lbl{display:block;font-size:13px;color:var(--muted);font-weight:600;margin:10px 0 4px}
+  input,select{width:100%;font-size:17px;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);-webkit-appearance:none;appearance:none}
+  select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+  input[type=date]{min-height:44px}
+  input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;accent-color:var(--accent);width:22px;height:22px;padding:0;margin:0}
+  .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:700;background:var(--accent);color:var(--accent-ink);margin-top:14px}
+  .btn.sec{background:var(--soft);color:var(--accent)}
+  .btn.ghost{background:none;color:var(--muted);font-weight:600;padding:10px}
+  .btn.danger{background:none;color:var(--danger);font-weight:600;padding:10px}
+  .btn:disabled{opacity:.45}
+  .small{font-size:13px;color:var(--muted)}
+  .list .item{display:flex;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+  .list .item:first-child{border-top:0}
+  .list .item .grow{flex:1;min-width:0}
+  .list .item b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pill{border:0;border-radius:9px;padding:8px 12px;font-size:14px;font-weight:600;background:var(--soft);color:var(--accent);white-space:nowrap}
+  .pill.red{background:#fbeceb;color:var(--danger)}
+  .list .item.stack{flex-wrap:wrap}
+  .btnrow{display:flex;gap:8px;width:100%;margin-top:8px}
+  .btnrow .pill{flex:1}.btnrow .pill.red{flex:0 0 44px}
+  .total{margin-top:10px;padding:10px 12px;background:var(--soft);border-radius:10px;font-weight:600;color:var(--accent)}
+  .err{color:var(--danger);font-weight:600;margin-top:10px}
+  .hide{display:none!important}
+  /* time picker */
+  .tp{display:flex;gap:6px}
+  .tp select{flex:1;min-width:0;padding-left:10px;padding-right:24px;background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%}
+  .tp .ap{display:flex;flex:none;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .tp .ap button{border:0;background:#fff;color:var(--muted);font-size:15px;font-weight:700;padding:0 11px;min-height:44px}
+  .tp .ap button.on{background:var(--accent);color:#fff}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;color:var(--ink)}
+  .chip.on{border-color:var(--accent);background:var(--soft);color:var(--accent)}
+  .slot{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fafbfc}
+  .slot .top{display:flex;gap:6px;margin-bottom:8px}
+  .slot .day{flex:1}
+  .x-btn{flex:none;border:0;background:#fbeceb;color:var(--danger);border-radius:9px;width:38px;min-height:44px;font-size:16px;font-weight:700}
+  .agrow{display:flex;gap:6px}
+  .agbox{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fafbfc}
+  .agopt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px;color:var(--ink)}
+  .agopt input[type=checkbox]{flex:none}
+  .agopt .rate{width:84px;flex:none;padding:8px 10px}
+  /* review / sign */
+  .review dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:17px}
+  .review dt{color:var(--muted)}.review dd{margin:0;font-weight:600}
+  .notice{font-size:13px;color:var(--muted);background:var(--warn);border:1px solid var(--warnline);border-radius:10px;padding:10px;margin-top:12px}
+  .padwrap{position:relative;border:2px dashed #b7bec6;border-radius:12px;background:#fff;margin-top:8px}
+  .padwrap canvas{display:block;width:100%;height:190px;touch-action:none;border-radius:12px}
+  .padwrap .line{position:absolute;left:18px;right:18px;bottom:44px;border-bottom:1px solid #c9ced4;pointer-events:none}
+  .padwrap .x{position:absolute;left:18px;bottom:48px;color:#9aa1a9;font-size:18px;pointer-events:none}
+  .empty{color:var(--muted);text-align:center;padding:18px 6px}
+  .sigthumb{height:46px;max-width:100%;display:block;margin-top:6px}
+  .ok{font-size:42px;text-align:center;margin:4px 0}
+  header{position:sticky}
+  .syncdot{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 10px);width:40px;height:40px;border:0;background:none;padding:0}
+  .syncdot i{display:block;width:14px;height:14px;border-radius:50%;margin:auto;background:#a7aeb6;box-shadow:0 0 0 3px rgba(0,0,0,.04)}
+  .syncdot.ok i{background:#2e9e5b}.syncdot.wait i{background:#2f7fd6;animation:sdpulse 1.4s ease-in-out infinite}
+  .syncdot.offline i,.syncdot.auth i{background:#e0a21b}.syncdot.error i{background:#d64541}
+  @keyframes sdpulse{50%{opacity:.45}}
+  .sstitle{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:18px}
+  .sstitle i{width:12px;height:12px;border-radius:50%;flex:none}
+  .chitem b{white-space:normal!important}
+  .target{font-size:15px;font-weight:600;color:var(--accent);background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:12px}
+  .rownum{flex:none;width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--accent);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .pagehead{font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.03em}
+  .modal{position:fixed;inset:0;z-index:20;background:rgba(20,24,28,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+  .modal .sheet{background:#fff;border-radius:16px;padding:18px 16px 8px;width:100%;max-width:520px}
+  .modal .sheet p{margin:0 0 4px;font-size:17px;line-height:1.45;white-space:pre-line}
+  .modal .btn{margin-top:12px}
+  .btn.danger-solid{background:var(--danger);color:#fff}
+  .viewer{position:fixed;inset:0;z-index:15;background:#e9ecef;display:flex;flex-direction:column}
+  .viewer .vbar{display:flex;align-items:center;gap:8px;background:#fff;border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 10px 8px}
+  .viewer .vbar span{flex:1;min-width:0;font-size:13px;color:var(--muted);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .viewer iframe{flex:1;width:100%;border:0;background:#fff}
+</style>
+</head>
+<body>
+<header><button id="syncDot" class="syncdot hide" aria-label="Sync status"><i></i></button><h1 id="title">New visit</h1><p id="subtitle">NJEIS-020 · up to 10 visits per form</p></header>
+<main>
+
+<!-- ============ VISIT ============ -->
+<section id="v-visit">
+  <div id="bkBanner" class="card hide" style="background:var(--warn);border-color:var(--warnline)">
+    <b>Daily backup</b>
+    <p class="small" id="bkBannerText" style="margin:4px 0 0"></p>
+    <button class="btn" id="bkBannerBtn" style="margin-top:10px">Back up today</button>
+  </div>
+  <div id="visit-setup-warn" class="card hide"><b>Start in Setup.</b><p class="small">Add your details, at least one agency, and at least one child first.</p></div>
+  <div id="visit-form" class="card">
+    <label for="vChild">Child</label>
+    <select id="vChild"></select>
+    <label for="vAgency">Agency</label>
+    <select id="vAgency"></select>
+    <div class="row">
+      <div><label for="vDate">Service date</label><input id="vDate" type="date"></div>
+      <div><label for="vStatus">Status</label><select id="vStatus"></select></div>
+    </div>
+    <div class="row">
+      <div><label for="vType">Service type</label><select id="vType"></select></div>
+      <div><label for="vLoc">Location</label><select id="vLoc"></select></div>
+    </div>
+    <span class="lbl">Start time</span>
+    <div id="vStartTP"></div>
+    <div class="chips" id="vSlots"></div>
+    <label for="vLen">Length</label>
+    <select id="vLen"></select>
+    <div class="total" id="vTotal">--</div>
+    <div class="err hide" id="vErr"></div>
+    <button class="btn" id="toReview">Review &amp; sign</button>
+  </div>
+</section>
+
+<!-- ============ REVIEW & SIGN ============ -->
+<section id="v-review" class="hide">
+  <div class="card review">
+    <h2>Please check this visit</h2>
+    <dl id="revList"></dl>
+    <div class="target" id="revTarget"></div>
+    <div class="notice">The parent/caregiver must never sign if the information is blank, incomplete or inaccurate.</div>
+  </div>
+  <div class="card">
+    <h2>Parent / caregiver signature</h2>
+    <div class="padwrap"><canvas id="pad"></canvas><div class="line"></div><div class="x">✕</div></div>
+    <div class="row"><button class="btn ghost" id="padClear">Clear</button><button class="btn ghost" id="revBack">Back</button></div>
+    <button class="btn" id="makePdf" disabled>Signed. Save visit</button>
+  </div>
+</section>
+
+<!-- ============ DONE ============ -->
+<section id="v-done" class="hide">
+  <div class="card">
+    <div class="ok">✓</div>
+    <h2 style="text-align:center" id="doneName"></h2>
+    <p class="small" style="text-align:center" id="doneSub"></p>
+    <button class="btn sec" id="doneOpen">See waiting visits</button>
+    <button class="btn ghost" id="doneNew">Start another visit</button>
+  </div>
+</section>
+
+<!-- ============ CHILDREN ============ -->
+<section id="v-children" class="hide">
+  <div class="card">
+    <h2>Children</h2>
+    <div class="list" id="childList"></div>
+    <button class="btn sec" id="addChild">+ Add child</button>
+  </div>
+</section>
+
+<section id="v-childedit" class="hide">
+  <div class="card">
+    <h2 id="ceTitle">Child</h2>
+    <div class="row">
+      <div><label for="cLast">Last name</label><input id="cLast" autocomplete="off"></div>
+      <div><label for="cFirst">First name</label><input id="cFirst" autocomplete="off"></div>
+    </div>
+    <div class="row">
+      <div style="flex:.45"><label for="cMi">MI</label><input id="cMi" maxlength="2" autocomplete="off"></div>
+      <div><label for="cDob">Date of birth</label><input id="cDob" type="date"></div>
+    </div>
+    <div class="row">
+      <div><label for="cCounty">County</label><select id="cCounty"></select></div>
+      <div><label for="cId">Child ID#</label><input id="cId" inputmode="numeric" autocomplete="off"></div>
+    </div>
+    <label for="cAgency">Agency</label>
+    <select id="cAgency"></select>
+  </div>
+  <div class="card">
+    <h2>Usual visit</h2>
+    <p class="small" style="margin:0">Pre-fills each new visit. You can still change it on the day.</p>
+    <div class="row">
+      <div><label for="cType">Service type</label><select id="cType"></select></div>
+      <div><label for="cLoc">Location</label><select id="cLoc"></select></div>
+    </div>
+    <label for="cLen">Length</label>
+    <select id="cLen"></select>
+    <span class="lbl">Usual times</span>
+    <p class="small" style="margin:0">Pick a weekday so the right time fills in from the visit date, or “Any day”.</p>
+    <div id="cSlots"></div>
+    <button class="btn sec" id="cAddSlot" style="margin-top:10px">+ Add a time</button>
+    <div class="err hide" id="cErr"></div>
+    <button class="btn" id="cSave">Save child</button>
+    <button class="btn ghost" id="cCancel">Cancel</button>
+    <button class="btn danger hide" id="cDelete">Delete child</button>
+  </div>
+</section>
+
+<!-- ============ FORMS ============ -->
+<section id="v-forms" class="hide">
+  <div class="card">
+    <h2>Waiting for a form</h2>
+    <p class="small">Signed visits not on a form yet, grouped by agency. Making the forms gives one PDF file per agency: a page for each child, and another page for a child with more than 10 visits.</p>
+    <div class="list" id="groupList"></div>
+  </div>
+  <div class="card">
+    <h2>Forms made</h2>
+    <div class="list" id="setList"></div>
+    <button class="btn danger hide" id="formsClear">Delete everything in Forms</button>
+  </div>
+</section>
+
+<section id="v-group" class="hide">
+  <div class="card">
+    <h2 id="grTitle"></h2>
+    <p class="small" id="grSub" style="margin-top:-4px"></p>
+    <div id="grRows"></div>
+  </div>
+  <div class="card">
+    <button class="btn sec" id="grPreview" style="margin-top:0">Preview (without your signature)</button>
+    <button class="btn sec hide" id="grPreviewInv">Preview invoice</button>
+    <label for="grDate">Date you sign</label>
+    <input id="grDate" type="date">
+    <p class="small" style="margin:8px 0 0">Adds your signature and this date under “I certify…” on every page. The visits then move to Forms made.</p>
+    <button class="btn" id="grMake">Sign &amp; make forms</button>
+    <button class="btn ghost" id="grBack">Back</button>
+  </div>
+</section>
+
+<section id="v-set" class="hide">
+  <div class="card">
+    <h2 id="stTitle"></h2>
+    <p class="small" id="stSub" style="margin-top:-4px"></p>
+    <div class="list" id="stKids"></div>
+    <div class="row"><button class="btn sec" id="stView" disabled>View PDF</button><button class="btn sec" id="stDownload" disabled>Download</button></div>
+    <button class="btn" id="stShare" disabled>Share / Save PDF</button>
+  </div>
+  <div class="card hide" id="invCard">
+    <h2>Invoice</h2>
+    <p class="small" id="invSub" style="margin-top:-4px"></p>
+    <div class="notice hide" id="invWarn" style="margin:0 0 6px"></div>
+    <div class="row"><button class="btn sec" id="invView" disabled>View invoice</button><button class="btn sec" id="invDownload" disabled>Download</button></div>
+    <button class="btn sec" id="invShare" disabled>Share invoice</button>
+    <button class="btn" id="stShareBoth" disabled>Share / Save form + invoice</button>
+  </div>
+  <div class="card">
+    <button class="btn sec" id="stUndo" style="margin-top:0">Undo: put visits back to waiting</button>
+    <button class="btn danger" id="stDelete">Delete this file and its visits</button>
+    <button class="btn ghost" id="stBack">Back</button>
+  </div>
+</section>
+
+<!-- ============ SETUP ============ -->
+<section id="v-changes" class="hide">
+  <div class="card">
+    <h2>Recent changes</h2>
+    <p class="small" style="margin-top:-4px">Edits and deletions from the last 2 months, newest first. Undo puts those items back the way they were before that change.</p>
+    <div class="list" id="chList"></div>
+    <button class="btn ghost" id="chBack">Back</button>
+  </div>
+</section>
+
+<section id="v-setup" class="hide">
+  <div class="card">
+    <h2>Your details</h2>
+    <div class="row">
+      <div><label for="sLast">Your last name</label><input id="sLast"></div>
+      <div><label for="sFirst">Your first name</label><input id="sFirst"></div>
+    </div>
+    <label for="sDisc">Discipline / position title</label><input id="sDisc">
+    <label for="sAddr1">Address (for invoices)</label><input id="sAddr1" placeholder="Street" autocomplete="address-line1">
+    <input id="sAddr2" placeholder="City, State ZIP" autocomplete="address-line2" style="margin-top:8px">
+    <label for="sPhone">Phone # (for invoices)</label><input id="sPhone" type="tel" autocomplete="tel">
+  </div>
+  <div class="card">
+    <h2>Agencies</h2>
+    <p class="small" style="margin:0">Each one you work for, spelled the way it should appear on the form.</p>
+    <div id="sAgencies"></div>
+    <button class="btn sec" id="sAddAgency" style="margin-top:10px">+ Add agency</button>
+  </div>
+  <button class="btn" id="sSave" style="margin:0 0 6px">Save details</button>
+  <div class="small hide" id="sSaved" style="text-align:center;margin-bottom:12px">Saved.</div>
+  <div class="err hide" id="sErr" style="text-align:center;margin-bottom:12px"></div>
+
+  <div class="card" style="margin-top:12px">
+    <h2>Your signature</h2>
+    <p class="small">Signed once here, then placed on the Practitioner Signature line of every form, dated with the visit date.</p>
+    <img id="mySigImg" class="sigthumb hide" alt="Your saved signature">
+    <div id="mySigPadBox" class="hide">
+      <div class="padwrap"><canvas id="pad2"></canvas><div class="line"></div><div class="x">✕</div></div>
+      <div class="row"><button class="btn ghost" id="pad2Clear">Clear</button><button class="btn ghost" id="pad2Cancel">Cancel</button></div>
+      <button class="btn" id="pad2Save" disabled>Save my signature</button>
+    </div>
+    <button class="btn sec" id="mySigEdit">Sign</button>
+    <button class="btn danger hide" id="mySigRemove">Remove signature</button>
+  </div>
+  <div class="card hide" id="driveCard">
+    <h2>Google Drive</h2>
+    <p class="small" id="drvText" style="margin-top:-4px"></p>
+    <button class="btn" id="drvConnect">Connect Google Drive</button>
+    <button class="btn sec" id="drvRestore">Restore from Google Drive</button>
+    <button class="btn sec" id="drvChanges">Recent changes</button>
+    <button class="btn danger hide" id="drvDisconnect">Disconnect Google Drive</button>
+  </div>
+  <div class="card">
+    <h2>Daily backup</h2>
+    <div class="notice hide" id="bkNeeded" style="margin:0 0 6px">There are changes since your last backup.</div>
+    <p class="small">One file with your details, agencies and children, every visit still waiting for a form (with its signature), and the forms made in the last month. Each day's file is complete on its own: keep the newest, delete older ones. On iPhone, Download saves to Files › iCloud Drive › Downloads, so the copy survives even if the phone is lost.</p>
+    <p class="small" id="bkLast"></p>
+    <button class="btn" id="bkExport">Back up today (download)</button>
+    <button class="btn sec" id="bkShare">Share backup instead…</button>
+    <button class="btn sec" id="bkImportBtn">Restore from a backup file</button>
+    <input type="file" id="bkImport" accept="application/json,.json" class="hide">
+    <p class="small" id="bkPersist" style="margin-top:12px"></p>
+  </div>
+  <p class="small" style="text-align:center">Everything stays on this phone. Nothing is uploaded.</p>
+</section>
+
+</main>
+
+<div id="viewer" class="viewer hide">
+  <div class="vbar"><button class="pill" id="vwClose">Close</button><span id="vwName"></span><button class="pill" id="vwDownload">Download</button><button class="pill" id="vwShare">Share</button></div>
+  <iframe id="vwFrame" title="Form preview"></iframe>
+</div>
+<div id="syncSheet" class="modal hide" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <h2 class="sstitle"><i id="ssDot"></i><span id="ssTitle"></span></h2>
+    <p id="ssText" class="small" style="font-size:15px;margin:6px 0 0"></p>
+    <button class="btn" id="ssAction"></button>
+    <button class="btn sec" id="ssChanges">Recent changes</button>
+    <button class="btn ghost" id="ssClose">Close</button>
+  </div>
+</div>
+<div id="modal" class="modal hide" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <p id="mMsg"></p>
+    <button class="btn" id="mOk">OK</button>
+    <button class="btn ghost" id="mCancel">Cancel</button>
+  </div>
+</div>
+
+<nav>
+  <button data-tab="visit" class="on"><span>✎</span>Visit</button>
+  <button data-tab="children"><span>☺</span>Children</button>
+  <button data-tab="forms"><span>▤</span>Forms</button>
+  <button data-tab="setup"><span>⚙</span>Setup<i id="bkDot" class="hide"></i></button>
+</nav>
+
+<script>/*PDFLIB*/</script>
+<script>/*FILLMULTI*/</script>
+<script>/*SYNC*/</script>
+<script>/*INVOICE*/</script>
+<script>
+const TEMPLATE_B64 = "__TEMPLATE_B64__";
+const NS = "__NS__", DRIVE_FOLDER = "__DRIVE_FOLDER__", GOOGLE_CLIENT_ID = "__GOOGLE_CLIENT_ID__";
+
+/* ---------- reference data ---------- */
+const COUNTIES = ["Atlantic","Bergen","Burlington","Camden","Cape May","Cumberland","Essex","Gloucester","Hudson","Hunterdon","Mercer","Middlesex","Monmouth","Morris","Ocean","Passaic","Salem","Somerset","Sussex","Union","Warren"];
+const TYPES = [["EV","Evaluation"],["AS","Assessment"],["IFSP","Meeting"],["AU","Audiology"],["DI","Developmental Intervention"],["FT","Family Training"],["HS","Health Service"],["MS","Medical Service"],["NU","Nursing"],["NT","Nutrition"],["OT","Occupational Therapy"],["PT","Physical Therapy"],["PSY","Psychological"],["SLP","Speech Language Therapy"],["SW","Social Work"],["VI","Vision"],["CC","Childcare/Respite"],["I/T","Interpreter/Translator"],["ES","Escort/Security"],["TPC","Transition Planning Conference"]];
+const STATUSES = [["1","Ongoing IFSP Service"],["2","Practitioner Missed/Cancelled"],["3","Family Missed/Cancelled"],["4","Make-up Service Provided"],["5","Compensatory Service Provided"]];
+const LOCS = [["1","Home"],["2","Residential Facility"],["3","Provider Clinic/Office"],["4","Hospital (Inpatient)"],["5","EC Program, Children w/ Disabilities"],["6","EC Program, Inclusive Community"],["7","DCP&P Office"],["8","Phone/Video Conferencing"]];
+const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const LENGTHS = []; for (let m=5; m<=240; m+=5) LENGTHS.push(m);
+const lenLabel = m => m<60 ? m+" min" : (Math.floor(m/60)+" hr"+(m%60? " "+(m%60)+" min":"")) + " ("+m+" min)";
+
+/* ---------- storage ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); if (window.Sync) Sync.changed(false); return true; }catch(e){ tell("Couldn't save on this phone: " + e.message); return false; } }
+};
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const DEFAULT_SETTINGS = {agencies:[],pLast:"",pFirst:"",discipline:"",addr1:"",addr2:"",phone:"",verified:false,sig:null,changedAt:0,backupAt:0};
+function migrateSettings(s){
+  s = Object.assign({}, DEFAULT_SETTINGS, s||{});
+  if (typeof s.agency === "string"){ if (s.agency.trim() && !s.agencies.length) s.agencies = [{id:uid("a"), name:s.agency.trim()}]; delete s.agency; }
+  s.agencies = s.agencies.map(a => Object.assign({}, a, {
+    invoice: typeof a.invoice === "boolean" ? a.invoice : /classic/i.test(a.name || ""),
+    rate: a.rate > 0 ? +a.rate : 70 }));
+  return s;
+}
+function migrateChildren(list, s){
+  return (list||[]).map(c => {
+    c = Object.assign({}, c);
+    if (!Array.isArray(c.slots)){ c.slots = c.start ? [{day:"", start:c.start}] : []; delete c.start; }
+    if (!c.agencyId && s.agencies.length === 1) c.agencyId = s.agencies[0].id;
+    if (!c.minutes) c.minutes = 60;
+    return c;
+  });
+}
+let settings = migrateSettings(store.get(NS + "sev.settings"));
+let children = migrateChildren(store.get(NS + "sev.children"), settings);
+function touch(){ settings.changedAt = Date.now(); }
+const saveSettings = () => store.set(NS + "sev.settings", settings);
+const saveChildren = () => { touch(); store.set(NS + "sev.children", children); return saveSettings(); };
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
+
+/* IndexedDB: signed visits and the form sets made from them */
+let dbp = null;
+function db(){
+  if (!dbp) dbp = new Promise((res, rej) => {
+    const r = indexedDB.open(NS + "sev-multi", 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore("visits", {keyPath:"id"}); r.result.createObjectStore("sets", {keyPath:"id"}); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  return dbp;
+}
+const req = q => new Promise((res,rej)=>{ q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); });
+async function dbAll(store){ const d = await db(); return (await req(d.transaction(store).objectStore(store).getAll())) || []; }
+async function dbGet(store, id){ const d = await db(); return req(d.transaction(store).objectStore(store).get(id)); }
+async function dbWrite(fn, quiet){ const d = await db(); return new Promise((res,rej)=>{ const t = d.transaction(["visits","sets"],"readwrite"); fn(t.objectStore("visits"), t.objectStore("sets")); t.oncomplete=()=>{ if (!quiet){ touch(); saveSettings(); renderBackupDot(); } if (window.Sync) Sync.changed(true); res(); }; t.onerror=()=>rej(t.error); }); }
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+/* in-app dialogs (browser confirm/alert are blocked in some places, e.g. previews and some home-screen apps) */
+function ask(msg, okLabel, danger){
+  return new Promise(res => {
+    $("mMsg").textContent = msg;
+    $("mOk").textContent = okLabel || "OK";
+    $("mOk").className = "btn" + (danger ? " danger-solid" : "");
+    $("mCancel").classList.remove("hide");
+    $("modal").classList.remove("hide");
+    const done = v => { $("modal").classList.add("hide"); $("mOk").onclick = $("mCancel").onclick = null; res(v); };
+    $("mOk").onclick = () => done(true); $("mCancel").onclick = () => done(false);
+  });
+}
+function tell(msg){ const p = ask(msg, "OK"); $("mCancel").classList.add("hide"); return p.then(()=>{}); }
+const pad2 = n => String(n).padStart(2,"0");
+function fillSelect(el, items, blank){
+  el.innerHTML = "";
+  if (blank){ const o = document.createElement("option"); o.value=""; o.textContent=blank; el.appendChild(o); }
+  for (const it of items){
+    const o = document.createElement("option");
+    if (Array.isArray(it)){ o.value = it[0]; o.textContent = it.length>2 ? it[2] : it[0] + " · " + it[1]; } else { o.value = it; o.textContent = it; }
+    el.appendChild(o);
+  }
+}
+const todayISO = () => { const d = new Date(); return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()); };
+const isoParts = iso => { const [y,m,d] = iso.split("-"); return {y,m,d}; };
+const weekday = iso => { const p = isoParts(iso); return new Date(+p.y, +p.m-1, +p.d).getDay(); };
+const fmtMDY  = iso => { if(!iso) return ""; const p=isoParts(iso); return p.m+"/"+p.d+"/"+p.y; };
+const fmtMDYs = iso => { if(!iso) return ""; const p=isoParts(iso); return p.m+"/"+p.d+"/"+p.y.slice(2); };
+const fmtMY   = iso => { const p=isoParts(iso); return p.m+"/"+p.y; };
+function fmtTime(t){ if(!t) return ""; let [h,m] = t.split(":").map(Number); const ap = h>=12?"PM":"AM"; h = h%12||12; return h+":"+pad2(m)+" "+ap; }
+const toMin = t => { const [h,m] = t.split(":").map(Number); return h*60+m; };
+const fromMin = n => { n = ((n%1440)+1440)%1440; return pad2(Math.floor(n/60))+":"+pad2(n%60); };
+const childName = c => c.first + " " + c.last;
+const agencyName = id => (settings.agencies.find(a=>a.id===id)||{}).name || "";
+const safeFile = s => s.replace(/[^A-Za-z0-9 ._-]/g,"").replace(/\s+/g," ").trim();
+/* plain download: saves the file straight to Downloads (Files app on iPhone) */
+function downloadBlob(blob, name){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+document.getElementById("vwDownload").addEventListener("click", () => viewing && downloadBlob(viewing.blob, viewing.name));
+function b64ToBytes(b64){ const bin = atob(b64); const u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u; }
+const dataUrlToBytes = u => b64ToBytes(u.split(",")[1]);
+const sortedChildren = () => [...children].sort((a,b)=> (a.last+" "+a.first).localeCompare(b.last+" "+b.first));
+const lengthOptions = () => LENGTHS.map(m => [String(m), "", lenLabel(m)]);
+
+/* ---------- time picker: hour / minute / AM-PM ---------- */
+function TimePicker(host, onChange){
+  const wrap = document.createElement("div"); wrap.className = "tp";
+  const hSel = document.createElement("select"); hSel.setAttribute("aria-label","Hour");
+  fillSelect(hSel, [1,2,3,4,5,6,7,8,9,10,11,12].map(String), "Hour");
+  const mSel = document.createElement("select"); mSel.setAttribute("aria-label","Minute");
+  const mins = []; for (let m=0;m<60;m+=5) mins.push(pad2(m)); fillSelect(mSel, mins.map(m=>":"+m)); [...mSel.options].forEach(o=>o.value=o.value.slice(1));
+  const ap = document.createElement("div"); ap.className = "ap";
+  const am = document.createElement("button"); am.type="button"; am.textContent="AM";
+  const pm = document.createElement("button"); pm.type="button"; pm.textContent="PM";
+  ap.append(am,pm); wrap.append(hSel,mSel,ap); host.appendChild(wrap);
+  let isPM = false;
+  const paint = () => { am.classList.toggle("on", !isPM); pm.classList.toggle("on", isPM); };
+  const fire = () => onChange && onChange(api.get());
+  hSel.onchange = () => { if (hSel.value && !api._apSet){ const h=+hSel.value; isPM = (h>=1 && h<=6) || h===12; paint(); } fire(); };
+  mSel.onchange = fire;
+  am.onclick = () => { isPM=false; api._apSet=true; paint(); fire(); };
+  pm.onclick = () => { isPM=true; api._apSet=true; paint(); fire(); };
+  const api = {
+    _apSet:false,
+    get(){ if(!hSel.value) return ""; let h = +hSel.value % 12; if (isPM) h += 12; return pad2(h)+":"+mSel.value; },
+    set(v){
+      if (!v){ hSel.value=""; mSel.value="00"; isPM=false; api._apSet=false; paint(); return; }
+      let [h,m] = v.split(":").map(Number); isPM = h>=12; api._apSet = true;
+      hSel.value = String(h%12||12); m = Math.round(m/5)*5; if (m>=60) m=55; mSel.value = pad2(m); paint();
+    }
+  };
+  paint(); return api;
+}
+
+/* ---------- signature pad ---------- */
+function SignaturePad(canvas, onChange){
+  const ctx = canvas.getContext("2d");
+  let drawing = false, last = null, inked = false, strokes = [];
+  function resize(){
+    const r = canvas.getBoundingClientRect(); if (!r.width) return;
+    const dpr = Math.max(1, window.devicePixelRatio||1);
+    canvas.width = Math.round(r.width*dpr); canvas.height = Math.round(r.height*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0); redraw();
+  }
+  function style(){ ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0d1b4a"; }
+  function redraw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height); style();
+    for (const s of strokes){ ctx.beginPath(); s.forEach((p,i)=> i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); if(s.length===1) ctx.lineTo(s[0].x+0.1,s[0].y); ctx.stroke(); }
+  }
+  const pos = e => { const r = canvas.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; };
+  canvas.addEventListener("pointerdown", e => { e.preventDefault(); canvas.setPointerCapture(e.pointerId); drawing = true; last = pos(e); strokes.push([last]); style(); ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(last.x+0.1,last.y); ctx.stroke(); });
+  canvas.addEventListener("pointermove", e => { if(!drawing) return; e.preventDefault(); const p = pos(e); strokes[strokes.length-1].push(p); ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke(); last = p; if(!inked){ inked = true; onChange && onChange(true); } });
+  const end = () => { drawing = false; };
+  canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+  window.addEventListener("resize", resize);
+  return {
+    resize, isEmpty: () => !inked,
+    clear(){ strokes = []; inked = false; redraw(); onChange && onChange(false); },
+    toPng(){
+      const w = canvas.width, h = canvas.height, data = ctx.getImageData(0,0,w,h).data;
+      let x0=w,y0=h,x1=-1,y1=-1;
+      for (let y=0;y<h;y++) for (let x=0;x<w;x++) if (data[(y*w+x)*4+3]>10){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+      if (x1<0) return null;
+      const m = 6; x0=Math.max(0,x0-m); y0=Math.max(0,y0-m); x1=Math.min(w-1,x1+m); y1=Math.min(h-1,y1+m);
+      const sw = x1-x0+1, sh = y1-y0+1, k = Math.min(1, 120 / sh, 600 / sw);
+      const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(sw*k)); c.height = Math.max(1, Math.round(sh*k));
+      const cx = c.getContext("2d"); cx.imageSmoothingQuality = "high";
+      cx.drawImage(canvas, x0,y0,sw,sh, 0,0,c.width,c.height);
+      const img = cx.getImageData(0,0,c.width,c.height), px = img.data;
+      for (let i = 0; i < px.length; i += 4){ const on = px[i+3] > 70; px[i]=13; px[i+1]=27; px[i+2]=74; px[i+3] = on ? 255 : 0; }
+      cx.putImageData(img, 0, 0);
+      return c.toDataURL("image/png");
+    }
+  };
+}
+
+/* ---------- navigation ---------- */
+const VIEWS = ["visit","review","done","children","childedit","forms","group","set","changes","setup"];
+const TITLES = {visit:"New visit",review:"Review & sign",done:"Visit saved",children:"Children",childedit:"Child",forms:"Forms",group:"Waiting visits",set:"Forms made",changes:"Recent changes",setup:"Setup"};
+function show(v){
+  VIEWS.forEach(x => $("v-"+x).classList.toggle("hide", x!==v));
+  $("title").textContent = TITLES[v];
+  const tab = {review:"visit",done:"visit",childedit:"children",group:"forms",set:"forms",changes:"setup"}[v] || v;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===tab));
+  document.querySelector("nav").classList.toggle("hide", v==="review");
+  window.scrollTo(0,0);
+  if (v==="visit") renderVisit();
+  if (v==="children") renderChildren();
+  if (v==="forms") renderForms();
+  if (v==="setup") renderSetup();
+  if (v==="changes") renderChanges();
+  renderBackupDot();
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.tab)));
+function renderBackupDot(){ $("bkDot").classList.toggle("hide", !(children.length && settings.changedAt > (settings.backupAt||0)) || !!(window.Sync && Sync.connected())); }
+
+/* ---------- visit ---------- */
+fillSelect($("vStatus"), STATUSES); fillSelect($("vType"), TYPES); fillSelect($("vLoc"), LOCS);
+fillSelect($("vLen"), lengthOptions());
+const vStart = TimePicker($("vStartTP"), () => { timeTouched = true; markSlotChips(); updateTotal(); });
+let timeTouched = false;
+function setupReady(){ return settings.pLast && settings.pFirst && settings.discipline && settings.agencies.length; }
+const curChild = () => children.find(x => x.id===$("vChild").value);
+function renderVisit(){
+  renderBackupBanner();
+  const ready = setupReady() && children.length;
+  $("visit-setup-warn").classList.toggle("hide", !!ready);
+  $("visit-form").classList.toggle("hide", !ready);
+  if (!ready) return;
+  const sel = $("vChild"), prev = sel.value;
+  fillSelect(sel, sortedChildren().map(c => [c.id, "", c.last+", "+c.first]), "Choose a child...");
+  const aSel = $("vAgency"), aPrev = aSel.value;
+  fillSelect(aSel, settings.agencies.map(a => [a.id, "", a.name]), "Choose agency...");
+  if (!$("vDate").value) $("vDate").value = todayISO();
+  if (prev && children.some(c=>c.id===prev)){ sel.value = prev; if (aPrev && settings.agencies.some(a=>a.id===aPrev)) aSel.value = aPrev; }
+  else if (children.length === 1){ sel.value = children[0].id; applyChildDefaults(); }
+  renderSlotChips(); updateTotal();
+}
+function slotForDate(c, iso){
+  if (!c || !c.slots || !c.slots.length) return null;
+  const wd = iso ? weekday(iso) : null;
+  return c.slots.find(s => s.day!=="" && +s.day===wd) || c.slots.find(s => s.day==="") || (c.slots.length===1 ? c.slots[0] : null);
+}
+function applyChildDefaults(){
+  const c = curChild(); if(!c) { renderSlotChips(); updateTotal(); return; }
+  $("vAgency").value = c.agencyId && settings.agencies.some(a=>a.id===c.agencyId) ? c.agencyId : (settings.agencies.length===1 ? settings.agencies[0].id : "");
+  $("vType").value = c.type || "DI";
+  $("vLoc").value = c.location || "1";
+  $("vStatus").value = "1";
+  $("vLen").value = String(c.minutes || 60);
+  const s = slotForDate(c, $("vDate").value);
+  vStart.set(s ? s.start : "");
+  timeTouched = false;
+  renderSlotChips(); updateTotal();
+}
+function renderSlotChips(){
+  const box = $("vSlots"); box.innerHTML = "";
+  const c = curChild(); if (!c || !c.slots || !c.slots.length) return;
+  for (const s of c.slots){
+    const b = document.createElement("button"); b.type="button"; b.className="chip";
+    b.textContent = (s.day===""? "" : DAYS[+s.day]+" ") + fmtTime(s.start);
+    b.dataset.start = s.start;
+    b.onclick = () => { vStart.set(s.start); timeTouched = true; markSlotChips(); updateTotal(); };
+    box.appendChild(b);
+  }
+  markSlotChips();
+}
+function markSlotChips(){ const v = vStart.get(); document.querySelectorAll("#vSlots .chip").forEach(b => b.classList.toggle("on", b.dataset.start===v)); }
+$("vChild").addEventListener("change", applyChildDefaults);
+$("vDate").addEventListener("change", () => {
+  const c = curChild();
+  if (c && !timeTouched){ const s = slotForDate(c, $("vDate").value); if (s) vStart.set(s.start); markSlotChips(); }
+  updateTotal();
+});
+$("vLen").addEventListener("change", updateTotal);
+function updateTotal(){
+  const s = vStart.get(), m = +$("vLen").value;
+  if (!s){ $("vTotal").textContent = "Pick a start time"; return; }
+  const endMin = toMin(s)+m;
+  $("vTotal").textContent = fmtTime(s) + " – " + fmtTime(fromMin(endMin)) + (endMin>=1440 ? " (past midnight)" : "") + " · " + m + " min";
+}
+
+let currentVisit = null;
+$("toReview").addEventListener("click", async () => {
+  const err = $("vErr"); err.classList.add("hide");
+  const c = curChild(), start = vStart.get(), m = +$("vLen").value, ag = $("vAgency").value;
+  const problem = !c ? "Choose a child." : !ag ? "Choose the agency." : !$("vDate").value ? "Enter the service date." : !start ? "Pick a start time." : (toMin(start)+m>=1440) ? "The visit can't run past midnight." : null;
+  if (problem){ err.textContent = problem; err.classList.remove("hide"); return; }
+  const missing = [];
+  if (!c.dob) missing.push("DOB"); if (!c.county) missing.push("county"); if (!c.childId) missing.push("Child ID#");
+  if (missing.length && !await ask(childName(c)+" is missing: "+missing.join(", ")+". The form will have blanks, and the parent shouldn't sign a form with blanks. Continue anyway?", "Continue anyway")) return;
+  currentVisit = { child:c, agency: agencyName(ag), dateISO: $("vDate").value, status: $("vStatus").value, type: $("vType").value,
+    location: $("vLoc").value, start, end: fromMin(toMin(start)+m), minutes: m };
+  const lab = (arr, v) => (arr.find(a=>a[0]===v)||[v,""])[1];
+  const rows = [
+    ["Child", c.first+" "+(c.mi?c.mi+" ":"")+c.last],
+    ["Date", fmtMDY(currentVisit.dateISO)],
+    ["Service", currentVisit.type+" · "+lab(TYPES,currentVisit.type)],
+    ["Status", lab(STATUSES,currentVisit.status)],
+    ["Location", lab(LOCS,currentVisit.location)],
+    ["Time", fmtTime(currentVisit.start)+" – "+fmtTime(currentVisit.end)],
+    ["Total", m+" min"],
+    ["Provider", settings.pFirst+" "+settings.pLast+", "+settings.discipline],
+    ["Agency", currentVisit.agency]
+  ];
+  currentVisit.agencyId = ag;
+  const waiting = await waitingAgency(ag);
+  if (waiting.some(r => r.childId===c.id && r.dateISO===currentVisit.dateISO && r.start===currentVisit.start)
+      && !await ask("There's already a waiting visit for "+c.first+" on "+fmtMDY(currentVisit.dateISO)+" at "+fmtTime(currentVisit.start)+". Save another one anyway?", "Save anyway")) return;
+  $("revTarget").textContent = "Saved with the visits waiting for "+currentVisit.agency+" ("+plural(waiting.length+1, "visit")+" waiting).";
+  const dl = $("revList"); dl.innerHTML = "";
+  for (const [k,v] of rows){ const dt=document.createElement("dt"); dt.textContent=k; const dd=document.createElement("dd"); dd.textContent=v; dl.append(dt,dd); }
+  show("review");
+  parentPad.clear(); requestAnimationFrame(() => parentPad.resize());
+});
+
+const parentPad = SignaturePad($("pad"), has => $("makePdf").disabled = !has);
+$("padClear").addEventListener("click", () => parentPad.clear());
+$("revBack").addEventListener("click", () => show("visit"));
+
+/* ---------- visits & forms ---------- */
+const PER_PDF = 10;
+const childSnap = c => ({ last:c.last, first:c.first, mi:c.mi||"", dob:c.dob||"", county:c.county||"", childId:c.childId||"" });
+const byDate = (a,b) => (a.dateISO+a.start).localeCompare(b.dateISO+b.start);
+const chunk = (arr, n) => { const out=[]; for (let i=0;i<arr.length;i+=n) out.push(arr.slice(i,i+n)); return out; };
+const pageCount = n => Math.max(1, Math.ceil(n/PER_PDF));
+const plural = (n, w) => n + " " + w + (n===1 ? "" : (w==="child" ? "ren" : "s"));
+function liveChild(childId, snap){ const c = children.find(x => x.id===childId); return c ? childSnap(c) : snap; }
+const kidSort = (a,b) => (a.child.last+" "+a.child.first).localeCompare(b.child.last+" "+b.child.first);
+async function waitingAgency(agencyId){
+  return (await dbAll("visits")).filter(v => !v.setId && v.agencyId===agencyId).sort(byDate);
+}
+/* waiting visits of one agency -> [{childId, child, rows}] sorted by child name */
+function byChild(rows){
+  const m = new Map();
+  for (const r of rows){ if (!m.has(r.childId)) m.set(r.childId, {childId:r.childId, child:liveChild(r.childId, r.child), rows:[]}); m.get(r.childId).rows.push(r); }
+  const kids = [...m.values()]; kids.forEach(k => k.rows.sort(byDate)); return kids.sort(kidSort);
+}
+function monthYearOf(rows){
+  const ms = [...new Set(rows.map(r => r.dateISO.slice(0,7)))].sort();
+  const f = ym => ym.slice(5)+"/"+ym.slice(0,4);
+  return ms.length ? (ms.length===1 ? f(ms[0]) : f(ms[0])+" - "+f(ms[ms.length-1])) : "";
+}
+async function pageBytes(rows, child, agency, practSig, practDate){
+  const c = child;
+  return buildSevPdfMulti(b64ToBytes(TEMPLATE_B64), {
+    agency, pLast: settings.pLast, pFirst: settings.pFirst, discipline: settings.discipline,
+    monthYear: monthYearOf(rows),
+    cLast: c.last, cFirst: c.first, mi: c.mi, dob: fmtMDY(c.dob), county: c.county, childId: c.childId,
+    rows: rows.map(r => ({ serviceDate: fmtMDYs(r.dateISO), status: r.status, type: r.type, location: r.location,
+      start: fmtTime(r.start), end: fmtTime(r.end), total: r.minutes+" min",
+      sigPng: r.sig ? dataUrlToBytes(r.sig) : null })),
+    practSigPng: practSig ? dataUrlToBytes(practSig) : null,
+    practDate: practDate ? fmtMDY(practDate) : ""
+  });
+}
+/* kids: [{child, pages:[rows...]}] -> one PDF file, a page per child (more past 10 visits) */
+async function agencyPdf(kids, agency, practSig, practDate){
+  const { PDFDocument } = PDFLib;
+  const out = await PDFDocument.create();
+  for (const k of kids) for (const p of k.pages){
+    const src = await PDFDocument.load(await pageBytes(p, k.child, agency, practSig, practDate));
+    (await out.copyPages(src, src.getPageIndices())).forEach(pg => out.addPage(pg));
+  }
+  return new Blob([await out.save()], {type:"application/pdf"});
+}
+/* one child: lead with the child's name; several: lead with the agency */
+function agencyFileName(agency, rows, kids){
+  const ds = rows.map(r => r.dateISO).sort(), a = ds[0], b = ds[ds.length-1], span = a + (a!==b ? " to "+b : "");
+  const who = kids && kids.length === 1 ? kids[0].child.last + " " + kids[0].child.first + " " + agency : agency + " " + (kids ? kids.length : "") + " children";
+  return safeFile(`${who} ${span} SEVL`) + ".pdf";
+}
+
+let lastAgency = null;
+$("makePdf").addEventListener("click", async () => {
+  const btn = $("makePdf"); btn.disabled = true; btn.textContent = "Saving...";
+  try{
+    const v = currentVisit, c = v.child;
+    const rec = { id: uid("v"), childId: c.id, agencyId: v.agencyId, agency: v.agency, child: childSnap(c),
+      dateISO: v.dateISO, status: v.status, type: v.type, location: v.location, start: v.start, end: v.end, minutes: v.minutes,
+      sig: parentPad.toPng(), added: Date.now(), setId: null };
+    if (window.Sync) Sync.label("Saved visit: " + childName(c) + ", " + fmtMDY(v.dateISO));
+    await dbWrite(vs => vs.put(rec));
+    const waiting = await waitingAgency(v.agencyId), kids = byChild(waiting);
+    const pages = kids.reduce((t,k)=>t+pageCount(k.rows.length),0);
+    lastAgency = v.agencyId;
+    $("doneName").textContent = childName(c) + ", " + fmtMDY(v.dateISO);
+    $("doneSub").textContent = "Visit saved. " + v.agency + " now has " + plural(waiting.length, "visit") + " waiting for " + plural(kids.length, "child") + " (" + plural(pages, "page") + " when you make the forms).";
+    parentPad.clear();
+    show("done");
+  } catch(e){
+    tell("Couldn't save the visit: " + e.message);
+  } finally { btn.textContent = "Signed. Save visit"; btn.disabled = parentPad.isEmpty(); }
+});
+
+async function shareFiles(files){
+  if (navigator.canShare && navigator.canShare({files})){
+    try { await navigator.share({files, title: files.length===1 ? files[0].name : files.length+" forms"}); return true; }
+    catch(e){ if (e.name!=="AbortError") tell("Sharing failed: "+e.message); return false; }
+  }
+  files.forEach((f, i) => setTimeout(() => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
+  }, i*400));
+  return true;
+}
+const shareFile = (blob, name, type) => shareFiles([new File([blob], name, {type})]);
+let viewing = null, viewUrl = null;
+function viewBlob(blob, name){
+  viewing = {blob, name}; if (viewUrl) URL.revokeObjectURL(viewUrl);
+  viewUrl = URL.createObjectURL(blob);
+  $("vwName").textContent = name; $("vwFrame").src = viewUrl;
+  $("viewer").classList.remove("hide");
+}
+$("vwClose").addEventListener("click", () => { $("viewer").classList.add("hide"); $("vwFrame").src = "about:blank"; if (viewUrl){ URL.revokeObjectURL(viewUrl); viewUrl = null; } });
+$("vwShare").addEventListener("click", () => viewing && shareFile(viewing.blob, viewing.name, "application/pdf"));
+$("doneOpen").addEventListener("click", () => lastAgency && openGroup(lastAgency));
+$("doneNew").addEventListener("click", () => { $("vChild").value=""; vStart.set(""); $("vDate").value=todayISO(); show("visit"); });
+
+/* ---------- children ---------- */
+fillSelect($("cCounty"), COUNTIES, "Choose..."); fillSelect($("cType"), TYPES); fillSelect($("cLoc"), LOCS);
+fillSelect($("cLen"), lengthOptions());
+let editingId = null, slotEditors = [];
+function renderChildren(){
+  const box = $("childList"); box.innerHTML = "";
+  if (!children.length){ box.innerHTML = '<div class="empty">No children yet.</div>'; return; }
+  for (const c of sortedChildren()){
+    const it = document.createElement("div"); it.className = "item";
+    const g = document.createElement("div"); g.className = "grow";
+    const b = document.createElement("b"); b.textContent = c.last + ", " + c.first;
+    const s = document.createElement("span"); s.className = "small";
+    const times = (c.slots||[]).map(x => (x.day===""?"":DAYS[+x.day]+" ")+fmtTime(x.start)).join(", ");
+    s.textContent = [agencyName(c.agencyId) || "no agency", c.type, times].filter(Boolean).join(" · ");
+    g.append(b,s);
+    const e = document.createElement("button"); e.className = "pill"; e.textContent = "Edit"; e.onclick = () => editChild(c.id);
+    it.append(g,e); box.appendChild(it);
+  }
+}
+function addSlotRow(slot){
+  const row = document.createElement("div"); row.className = "slot";
+  const d = document.createElement("select"); d.className = "day"; d.setAttribute("aria-label","Day");
+  fillSelect(d, DAYS.map((n,i)=>[String(i),"",n]), "Any day"); d.value = slot && slot.day!=null ? String(slot.day) : "";
+  const tpHost = document.createElement("div"); tpHost.style.flex = "1"; tpHost.style.minWidth = "0";
+  const x = document.createElement("button"); x.type="button"; x.className="x-btn"; x.textContent="✕"; x.setAttribute("aria-label","Remove time");
+  const top = document.createElement("div"); top.className = "top"; top.append(d, x);
+  row.append(top, tpHost); $("cSlots").appendChild(row);
+  const tp = TimePicker(tpHost); tp.set(slot ? slot.start : "");
+  const ed = { row, d, tp };
+  x.onclick = () => { row.remove(); slotEditors = slotEditors.filter(e => e!==ed); };
+  slotEditors.push(ed);
+}
+function editChild(id){
+  editingId = id; const c = children.find(x=>x.id===id) || {type:"DI",location:"1",minutes:60,slots:[]};
+  $("ceTitle").textContent = id ? "Edit child" : "Add child";
+  $("cLast").value=c.last||""; $("cFirst").value=c.first||""; $("cMi").value=c.mi||""; $("cDob").value=c.dob||"";
+  $("cCounty").value=c.county||""; $("cId").value=c.childId||"";
+  fillSelect($("cAgency"), settings.agencies.map(a=>[a.id,"",a.name]), settings.agencies.length ? "Choose..." : "Add agencies in Setup first");
+  $("cAgency").value = c.agencyId || (settings.agencies.length===1 ? settings.agencies[0].id : "");
+  $("cType").value=c.type||"DI"; $("cLoc").value=c.location||"1"; $("cLen").value=String(c.minutes||60);
+  $("cSlots").innerHTML = ""; slotEditors = [];
+  (c.slots && c.slots.length ? c.slots : [null]).forEach(addSlotRow);
+  $("cDelete").classList.toggle("hide", !id); $("cErr").classList.add("hide");
+  show("childedit");
+}
+$("cAddSlot").addEventListener("click", () => addSlotRow(null));
+$("addChild").addEventListener("click", () => editChild(null));
+$("cCancel").addEventListener("click", () => show("children"));
+$("cSave").addEventListener("click", () => {
+  const last=$("cLast").value.trim(), first=$("cFirst").value.trim();
+  const fail = t => { $("cErr").textContent=t; $("cErr").classList.remove("hide"); };
+  if (!last || !first) return fail("First and last name are needed.");
+  const slots = slotEditors.map(e => ({day: e.d.value, start: e.tp.get()})).filter(s => s.start);
+  const c = { id: editingId || uid("c"), last, first, mi: $("cMi").value.trim().toUpperCase(), dob: $("cDob").value,
+    county: $("cCounty").value, childId: $("cId").value.trim(), agencyId: $("cAgency").value,
+    type: $("cType").value, location: $("cLoc").value, minutes: +$("cLen").value || 60, slots };
+  const i = children.findIndex(x=>x.id===c.id); if (i>=0) children[i]=c; else children.push(c);
+  saveChildren(); show("children");
+});
+$("cDelete").addEventListener("click", async () => {
+  const c = children.find(x=>x.id===editingId);
+  if (c && await ask("Delete "+childName(c)+" from the list? Forms already created are kept.", "Delete", true)){ children = children.filter(x=>x.id!==editingId); saveChildren(); show("children"); }
+});
+
+/* ---------- invoice (agencies that need one, e.g. Classic) ---------- */
+const NOT_BILLED = new Set(["2","3"]);   // practitioner / family missed or cancelled
+const money = n => n.toLocaleString("en-US", {style:"currency", currency:"USD"});
+const shortDate = iso => (+iso.slice(5,7)) + "/" + (+iso.slice(8,10));
+function invoiceAgency(agencyId, agencyName){
+  const a = settings.agencies.find(x => x.id === agencyId);
+  if (a) return a.invoice ? a : null;
+  return /classic/i.test(agencyName || "") ? { invoice: true, rate: 70 } : null;
+}
+/* kids: [{child, pages:[visits...]}] -> invoice rows, one per child with billable visits */
+function invoiceRows(kids, rate){
+  const rows = [];
+  for (const k of kids){
+    const v = k.pages.flat().filter(r => !NOT_BILLED.has(String(r.status))).sort(byDate);
+    if (!v.length) continue;
+    rows.push({ child: k.child.first + " " + k.child.last, dates: v.map(r => shortDate(r.dateISO)).join(", "), hours: v.length, amount: money(v.length * rate), n: v.length });
+  }
+  return rows;
+}
+async function invoiceBlob(kids, agency){
+  const rows = invoiceRows(kids, agency.rate), hours = rows.reduce((t,r)=>t+r.n,0);
+  const bytes = await buildInvoicePdf({ name: (settings.pFirst + " " + settings.pLast).trim(), addr1: settings.addr1||"", addr2: settings.addr2||"", phone: settings.phone||"",
+    rows, totalHours: hours, totalAmount: money(hours * agency.rate) });
+  return { blob: new Blob([bytes], {type:"application/pdf"}), rows, hours, total: money(hours * agency.rate) };
+}
+function invoiceFileName(agencyName, visits){
+  const ds = visits.map(r => r.dateISO).sort(), a = ds[0], b = ds[ds.length-1];
+  return safeFile(`${agencyName} Invoice ${a}${a!==b?" to "+b:""}`) + ".pdf";
+}
+
+/* ---------- forms ---------- */
+/* older saved sets (one child each) read as a one-child agency file */
+const setKids = st => st.kids || [{ childId: st.childId, child: st.child, pages: st.pages || [] }];
+async function renderForms(){
+  const gBox = $("groupList"), sBox = $("setList"); gBox.innerHTML = ""; sBox.innerHTML = "";
+  let visits = [], sets = [];
+  try { visits = await dbAll("visits"); sets = await dbAll("sets"); }
+  catch(e){ gBox.innerHTML = '<div class="empty">Couldn\'t open saved visits on this phone.</div>'; return; }
+  $("formsClear").classList.toggle("hide", !visits.length && !sets.length);
+  const ags = new Map();
+  for (const v of visits.filter(v => !v.setId)){
+    if (!ags.has(v.agencyId)) ags.set(v.agencyId, {agencyId:v.agencyId, agency:v.agency, rows:[]});
+    const g = ags.get(v.agencyId); g.rows.push(v); g.agency = agencyName(v.agencyId) || v.agency;
+  }
+  const gl = [...ags.values()].sort((a,b) => a.agency.localeCompare(b.agency));
+  if (!gl.length) gBox.innerHTML = '<div class="empty">Nothing waiting. Visits show up here once they\'re signed.</div>';
+  for (const g of gl){
+    g.rows.sort(byDate);
+    const kids = byChild(g.rows), pages = kids.reduce((t,k)=>t+pageCount(k.rows.length),0);
+    const it = document.createElement("div"); it.className="item";
+    const d = document.createElement("div"); d.className="grow";
+    const b = document.createElement("b"); b.textContent = g.agency;
+    const s = document.createElement("span"); s.className="small";
+    s.textContent = plural(kids.length, "child") + " · " + plural(g.rows.length, "visit") + " (" + fmtMDY(g.rows[0].dateISO) + (g.rows.length>1 ? " – " + fmtMDY(g.rows[g.rows.length-1].dateISO) : "") + ") → " + plural(pages, "page");
+    d.append(b, s);
+    const o = document.createElement("button"); o.className="pill"; o.textContent="Open"; o.onclick = () => openGroup(g.agencyId);
+    it.append(d, o); gBox.appendChild(it);
+  }
+  sets.sort((a,b) => b.created - a.created);
+  if (!sets.length) sBox.innerHTML = '<div class="empty">No forms made yet.</div>';
+  for (const st of sets){
+    const kids = setKids(st), n = kids.reduce((t,k)=>t+k.pages.flat().length,0), pages = kids.reduce((t,k)=>t+k.pages.length,0);
+    const it = document.createElement("div"); it.className="item";
+    const d = document.createElement("div"); d.className="grow";
+    const b = document.createElement("b"); b.textContent = st.agency;
+    const s = document.createElement("span"); s.className="small";
+    s.textContent = "Signed " + fmtMDY(st.practDate) + " · " + plural(kids.length, "child") + ", " + plural(n, "visit") + ", " + plural(pages, "page");
+    d.append(b, s);
+    const o = document.createElement("button"); o.className="pill"; o.textContent="Open"; o.onclick = () => openSet(st.id);
+    it.append(d, o); sBox.appendChild(it);
+  }
+}
+$("formsClear").addEventListener("click", async () => {
+  if (await ask("Delete EVERYTHING in Forms: all waiting visits and all forms made, with their signatures? Make sure every form has been shared or saved first. This can't be undone.", "Delete everything", true)){
+    const gone = (await dbAll("sets")).map(s => s.id);
+    if (window.Sync) Sync.label("Deleted everything in Forms");
+    await dbWrite((vs, ss) => { vs.clear(); ss.clear(); }); renderForms();
+    if (window.Sync) for (const id of gone) await Sync.pdfDel(id);
+  }
+});
+
+/* waiting visits of one agency */
+let group = null;
+async function openGroup(agencyId){ group = {agencyId}; show("group"); await renderGroup(); }
+async function renderGroup(){
+  const rows = await waitingAgency(group.agencyId);
+  if (!rows.length){ show("forms"); return; }
+  const kids = byChild(rows);
+  group.agency = agencyName(group.agencyId) || rows[rows.length-1].agency;
+  group.rows = rows; group.kids = kids.map(k => ({ childId: k.childId, child: k.child, pages: chunk(k.rows, PER_PDF) }));
+  const pages = group.kids.reduce((t,k)=>t+k.pages.length,0);
+  $("grTitle").textContent = group.agency;
+  $("grSub").textContent = plural(kids.length, "child") + " · " + plural(rows.length, "visit") + " waiting → one PDF with " + plural(pages, "page");
+  $("grMake").textContent = "Sign & make " + group.agency + " forms";
+  const box = $("grRows"); box.innerHTML = "";
+  for (const k of group.kids){
+    k.pages.forEach((p, pi) => {
+      const hd = document.createElement("div"); hd.className = "pagehead";
+      hd.textContent = k.child.first + " " + k.child.last + (k.pages.length > 1 ? " · page " + (pi+1) + " of " + k.pages.length : "");
+      box.appendChild(hd);
+      const list = document.createElement("div"); list.className = "list";
+      p.forEach((r, i) => {
+        const it = document.createElement("div"); it.className="item";
+        const n = document.createElement("div"); n.className="rownum"; n.textContent = i+1;
+        const g = document.createElement("div"); g.className="grow";
+        const b = document.createElement("b"); b.style.whiteSpace = "normal"; b.textContent = fmtMDYs(r.dateISO) + " · " + fmtTime(r.start) + " – " + fmtTime(r.end);
+        const sp = document.createElement("span"); sp.className="small"; sp.textContent = r.type + " · status " + r.status + " · location " + r.location + " · " + r.minutes + " min";
+        g.append(b, sp);
+        const d = document.createElement("button"); d.className="pill red"; d.textContent="✕"; d.setAttribute("aria-label","Remove visit");
+        d.onclick = async () => {
+          if (!await ask("Remove " + k.child.first + "'s visit on " + fmtMDY(r.dateISO) + " at " + fmtTime(r.start) + "? Its parent signature is deleted too.", "Remove visit", true)) return;
+          if (window.Sync) Sync.label("Removed visit: " + k.child.first + " " + k.child.last + ", " + fmtMDY(r.dateISO));
+          await dbWrite(vs => vs.delete(r.id)); renderGroup();
+        };
+        it.append(n, g, d); list.appendChild(it);
+      });
+      box.appendChild(list);
+    });
+  }
+  if (!$("grDate").value) $("grDate").value = todayISO();
+  $("grPreviewInv").classList.toggle("hide", !invoiceAgency(group.agencyId, group.agency));
+}
+$("grBack").addEventListener("click", () => show("forms"));
+$("grPreview").addEventListener("click", async () => {
+  if (!group || !group.kids) return;
+  const btn = $("grPreview"); btn.disabled = true; const t = btn.textContent; btn.textContent = "Building preview...";
+  try { viewBlob(await agencyPdf(group.kids, group.agency, null, null), agencyFileName(group.agency, group.rows, group.kids).replace(/ SEVL\.pdf$/, " SEVL PREVIEW.pdf")); }
+  catch(e){ tell("Couldn't build the preview: " + e.message); }
+  btn.disabled = false; btn.textContent = t;
+});
+$("grPreviewInv").addEventListener("click", async () => {
+  const ag = group && invoiceAgency(group.agencyId, group.agency); if (!ag) return;
+  try { const inv = await invoiceBlob(group.kids, ag); viewBlob(inv.blob, invoiceFileName(group.agency, group.rows).replace(/\.pdf$/, " PREVIEW.pdf")); }
+  catch(e){ tell("Couldn't build the invoice: " + e.message); }
+});
+$("grMake").addEventListener("click", async () => {
+  if (!group || !group.rows || !group.rows.length) return;
+  if (!settings.sig){ tell("Add your signature in Setup first. It goes on the Practitioner Signature line."); return; }
+  const rows = group.rows, kids = group.kids, pages = kids.reduce((t,k)=>t+k.pages.length,0), date = $("grDate").value || todayISO();
+  if (!await ask("Sign and make the " + group.agency + " forms: " + plural(kids.length, "child") + ", " + plural(rows.length, "visit") + ", " + plural(pages, "page") + ", dated " + fmtMDY(date) + "?", "Sign & make")) return;
+  const st = { id: uid("t"), agencyId: group.agencyId, agency: group.agency, created: Date.now(), practDate: date, practSig: settings.sig,
+    kids: kids.map(k => ({ childId: k.childId, child: k.child, pages: k.pages.map(p => p.map(r => r.id)) })) };
+  if (window.Sync) Sync.label("Made " + group.agency + " forms (" + plural(rows.length, "visit") + ")");
+  await dbWrite((vs, ss) => { ss.put(st); rows.forEach(r => { r.setId = st.id; vs.put(r); }); });
+  if (window.Sync) Sync.pdfPut(st.id);
+  await openSet(st.id);
+});
+
+/* an agency file that has been made */
+let setId = null, setBlob = null, setName = "";
+async function openSet(id){ setId = id; show("set"); await renderSet(); }
+async function renderSet(){
+  const st = await dbGet("sets", setId);
+  if (!st){ show("forms"); return; }
+  const byId = new Map((await dbAll("visits")).map(v => [v.id, v]));
+  const kids = setKids(st).map(k => ({ childId: k.childId, child: liveChild(k.childId, k.child),
+    pages: k.pages.map(p => p.map(id => byId.get(id)).filter(Boolean)).filter(p => p.length) })).filter(k => k.pages.length);
+  const all = kids.flatMap(k => k.pages.flat()), pages = kids.reduce((t,k)=>t+k.pages.length,0);
+  $("stTitle").textContent = st.agency;
+  $("stSub").textContent = "Signed " + fmtMDY(st.practDate) + " · " + plural(kids.length, "child") + ", " + plural(all.length, "visit") + ", " + plural(pages, "page");
+  const box = $("stKids"); box.innerHTML = "";
+  let pno = 1;
+  for (const k of kids){
+    const it = document.createElement("div"); it.className="item";
+    const g = document.createElement("div"); g.className="grow";
+    const b = document.createElement("b"); b.textContent = k.child.first + " " + k.child.last;
+    const sp = document.createElement("span"); sp.className="small";
+    const v = k.pages.flat();
+    sp.textContent = plural(v.length, "visit") + " (" + fmtMDY(v[0].dateISO) + (v.length>1 ? " – " + fmtMDY(v[v.length-1].dateISO) : "") + ") · " +
+      (k.pages.length===1 ? "page " + pno : "pages " + pno + "-" + (pno + k.pages.length - 1));
+    pno += k.pages.length;
+    g.append(b, sp); it.appendChild(g); box.appendChild(it);
+  }
+  invBlob = null; $("invCard").classList.add("hide"); $("invSub").textContent = ""; $("invWarn").classList.add("hide");
+  ["invView","invDownload","invShare","stShareBoth"].forEach(id => $(id).disabled = true);
+  setBlob = null; setName = all.length ? agencyFileName(st.agency, all, kids) : "";
+  $("stShare").disabled = $("stView").disabled = $("stDownload").disabled = true; $("stShare").textContent = "Preparing PDF...";
+  if (!all.length) { $("stShare").textContent = "Share / Save PDF"; return; }
+  try { const blob = await agencyPdf(kids, st.agency, st.practSig, st.practDate); if (setId === st.id) setBlob = blob; }
+  catch(e){ tell("Couldn't build the PDF: " + e.message); }
+  $("stShare").disabled = $("stView").disabled = $("stDownload").disabled = !setBlob;
+  $("stShare").textContent = "Share / Save PDF";
+  await renderInvoice(st, kids, all);
+}
+let invBlob = null, invName = "";
+async function renderInvoice(st, kids, all){
+  const ag = invoiceAgency(st.agencyId, st.agency);
+  invBlob = null; $("invCard").classList.toggle("hide", !ag || !all.length);
+  ["invView","invDownload","invShare","stShareBoth"].forEach(id => $(id).disabled = true);
+  if (!ag || !all.length) return;
+  const missing = [!settings.addr1 && !settings.addr2 ? "address" : "", !settings.phone ? "phone" : ""].filter(Boolean);
+  $("invWarn").classList.toggle("hide", !missing.length);
+  $("invWarn").textContent = "Your " + missing.join(" and ") + " " + (missing.length > 1 ? "are" : "is") + " blank on the invoice. Add " + (missing.length > 1 ? "them" : "it") + " in Setup.";
+  try {
+    const inv = await invoiceBlob(kids, ag);
+    if (setId !== st.id) return;
+    invBlob = inv.blob; invName = invoiceFileName(st.agency, all);
+    const skipped = all.length - inv.hours;
+    $("invSub").textContent = plural(inv.rows.length, "child") + " · " + plural(inv.hours, "hour") + " at " + money(ag.rate) + "/hr · Total " + inv.total +
+      (skipped ? " · " + plural(skipped, "missed/cancelled visit") + " not billed" : "");
+    ["invView","invDownload","invShare"].forEach(id => $(id).disabled = false);
+    $("stShareBoth").disabled = !setBlob;
+  } catch(e){ tell("Couldn't build the invoice: " + e.message); }
+}
+$("invView").addEventListener("click", () => invBlob && viewBlob(invBlob, invName));
+$("invDownload").addEventListener("click", () => invBlob && downloadBlob(invBlob, invName));
+$("invShare").addEventListener("click", () => invBlob && shareFile(invBlob, invName, "application/pdf"));
+$("stShareBoth").addEventListener("click", () => setBlob && invBlob && shareFiles([new File([setBlob], setName, {type:"application/pdf"}), new File([invBlob], invName, {type:"application/pdf"})]));
+$("stView").addEventListener("click", () => setBlob && viewBlob(setBlob, setName));
+$("stDownload").addEventListener("click", () => setBlob && downloadBlob(setBlob, setName));
+$("stShare").addEventListener("click", () => setBlob && shareFile(setBlob, setName, "application/pdf"));
+$("stBack").addEventListener("click", () => show("forms"));
+$("stUndo").addEventListener("click", async () => {
+  const st = await dbGet("sets", setId); if (!st) return;
+  if (!await ask("Put these visits back with the waiting visits? This file (and your signature on it) is removed; the visits and parent signatures are kept.", "Put back")) return;
+  const ids = new Set(setKids(st).flatMap(k => k.pages.flat())), all = await dbAll("visits");
+  if (window.Sync) Sync.label("Undid made " + st.agency + " forms (visits back to waiting)");
+  await dbWrite((vs, ss) => { all.filter(v => ids.has(v.id)).forEach(v => { v.setId = null; vs.put(v); }); ss.delete(st.id); });
+  if (window.Sync) Sync.pdfDel(st.id);
+  show("forms");
+});
+$("stDelete").addEventListener("click", async () => {
+  const st = await dbGet("sets", setId); if (!st) return;
+  if (!await ask("Delete this " + st.agency + " file and all its visits and signatures from the phone? Make sure it's been shared or saved first. This can't be undone.", "Delete", true)) return;
+  const ids = setKids(st).flatMap(k => k.pages.flat());
+  if (window.Sync) Sync.label("Deleted made " + st.agency + " forms and their visits");
+  await dbWrite((vs, ss) => { ids.forEach(id => vs.delete(id)); ss.delete(st.id); });
+  if (window.Sync) Sync.pdfDel(st.id);
+  show("forms");
+});
+
+/* ---------- setup ---------- */
+let agencyRows = [];
+function addAgencyRow(a){
+  const box = document.createElement("div"); box.className = "agbox";
+  const row = document.createElement("div"); row.className = "agrow";
+  const inp = document.createElement("input"); inp.placeholder = "Agency name"; inp.value = a ? a.name : "";
+  const x = document.createElement("button"); x.type="button"; x.className="x-btn"; x.textContent="✕"; x.setAttribute("aria-label","Remove agency");
+  row.append(inp, x);
+  const opt = document.createElement("label"); opt.className = "agopt";
+  const inv = document.createElement("input"); inv.type = "checkbox"; inv.checked = a ? !!a.invoice : false;
+  const rate = document.createElement("input"); rate.className = "rate"; rate.type = "number"; rate.inputMode = "decimal"; rate.min = "0"; rate.step = "1";
+  rate.value = a && a.rate > 0 ? a.rate : 70; rate.setAttribute("aria-label", "Invoice rate per hour");
+  opt.append(inv, document.createTextNode("Also makes an invoice at $"), rate, document.createTextNode("/hr"));
+  inp.addEventListener("input", () => { if (!a && /classic/i.test(inp.value)) inv.checked = true; });
+  box.append(row, opt); $("sAgencies").appendChild(box);
+  const r = { id: a ? a.id : uid("a"), inp, row: box, inv, rate };
+  x.onclick = async () => {
+    const used = children.filter(c => c.agencyId===r.id).length;
+    if (used && !await ask(used+" child"+(used>1?"ren use":" uses")+" this agency. Remove it anyway? You'll need to pick a new agency for them.", "Remove", true)) return;
+    row.remove(); agencyRows = agencyRows.filter(z => z!==r);
+  };
+  agencyRows.push(r);
+}
+function renderSetup(){
+  $("sLast").value=settings.pLast; $("sFirst").value=settings.pFirst; $("sDisc").value=settings.discipline;
+  $("sAddr1").value=settings.addr1||""; $("sAddr2").value=settings.addr2||""; $("sPhone").value=settings.phone||"";
+  $("sSaved").classList.add("hide"); $("sErr").classList.add("hide");
+  $("sAgencies").innerHTML = ""; agencyRows = [];
+  (settings.agencies.length ? settings.agencies : [null]).forEach(addAgencyRow);
+  renderMySig(); renderBackupInfo(); renderDriveCard();
+}
+$("sAddAgency").addEventListener("click", () => { addAgencyRow(null); agencyRows[agencyRows.length-1].inp.focus(); });
+$("sSave").addEventListener("click", () => {
+  const ags = agencyRows.map(r => ({id:r.id, name:r.inp.value.trim(), invoice:r.inv.checked, rate: +r.rate.value > 0 ? +r.rate.value : 70})).filter(a => a.name);
+  if (!ags.length){ $("sErr").textContent = "Add at least one agency."; $("sErr").classList.remove("hide"); return; }
+  settings.agencies = ags;
+  settings.pLast=$("sLast").value.trim(); settings.pFirst=$("sFirst").value.trim();
+  settings.discipline=$("sDisc").value.trim();
+  settings.addr1=$("sAddr1").value.trim(); settings.addr2=$("sAddr2").value.trim(); settings.phone=$("sPhone").value.trim();
+  const ids = new Set(ags.map(a=>a.id)); children.forEach(c => { if (c.agencyId && !ids.has(c.agencyId)) c.agencyId = ""; });
+  touch(); store.set(NS + "sev.children", children);
+  if (saveSettings()){ $("sErr").classList.add("hide"); $("sSaved").classList.remove("hide"); renderBackupInfo(); renderBackupDot(); }
+});
+const myPad = SignaturePad($("pad2"), has => $("pad2Save").disabled = !has);
+function renderMySig(){
+  $("mySigImg").classList.toggle("hide", !settings.sig); if (settings.sig) $("mySigImg").src = settings.sig;
+  $("mySigEdit").textContent = settings.sig ? "Sign again" : "Sign";
+  $("mySigRemove").classList.toggle("hide", !settings.sig);
+  $("mySigPadBox").classList.add("hide"); $("mySigEdit").classList.remove("hide");
+}
+$("mySigEdit").addEventListener("click", () => { $("mySigPadBox").classList.remove("hide"); $("mySigEdit").classList.add("hide"); myPad.clear(); requestAnimationFrame(()=>myPad.resize()); });
+$("pad2Clear").addEventListener("click", () => myPad.clear());
+$("pad2Cancel").addEventListener("click", renderMySig);
+$("pad2Save").addEventListener("click", () => { settings.sig = myPad.toPng(); touch(); saveSettings(); renderMySig(); renderBackupInfo(); renderBackupDot(); });
+$("mySigRemove").addEventListener("click", async () => { if(await ask("Remove your saved signature? Forms will then have a blank practitioner signature line.", "Remove", true)){ settings.sig=null; touch(); saveSettings(); renderMySig(); renderBackupInfo(); renderBackupDot(); } });
+
+const BACKUP_DAYS = 31;
+const needBackup = () => !!(children.length && settings.changedAt > (settings.backupAt||0));
+const backedUpToday = () => !!settings.backupAt && new Date(settings.backupAt).toDateString() === new Date().toDateString();
+function renderBackupInfo(){
+  $("bkNeeded").classList.toggle("hide", !needBackup());
+  $("bkLast").textContent = settings.backupAt ? "Last backup: " + new Date(settings.backupAt).toLocaleString() : "No backup saved yet.";
+  try {
+    if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => {
+      $("bkPersist").textContent = p ? "✓ This phone has agreed to keep the app's data permanently."
+        : "This phone hasn't agreed to keep the app's data permanently yet. Open the app from its home screen icon; daily backups cover you either way.";
+    });
+  } catch(e){}
+}
+function renderBackupBanner(){
+  const show = needBackup() && !backedUpToday() && !(window.Sync && Sync.connected());
+  $("bkBanner").classList.toggle("hide", !show);
+  if (show) $("bkBannerText").textContent = settings.backupAt
+    ? "Last backup " + new Date(settings.backupAt).toLocaleDateString() + ". There are changes since then."
+    : "No backup yet. One tap saves everything from the last month to a file.";
+}
+async function backupBlob(){
+  const { changedAt, backupAt, ...s } = settings;
+  const since = Date.now() - BACKUP_DAYS*864e5;
+  const sets = (await dbAll("sets")).filter(st => st.created >= since);
+  const keep = new Set(sets.map(st => st.id));
+  const visits = (await dbAll("visits")).filter(v => !v.setId || keep.has(v.setId));
+  const data = { app:"sev-visit-forms", version:3, exported:new Date().toISOString(), days:BACKUP_DAYS, settings:s, children, visits, sets };
+  return { blob: new Blob([JSON.stringify(data)], {type:"application/json"}), name: "Visit Forms backup " + todayISO() + ".json",
+    counts: plural(visits.filter(v=>!v.setId).length, "waiting visit") + ", " + plural(sets.length, "form") + " made" };
+}
+function markBackedUp(){ settings.backupAt = Date.now(); saveSettings(); renderBackupInfo(); renderBackupDot(); renderBackupBanner(); }
+async function doBackup(viaShare){
+  try {
+    const b = await backupBlob();
+    if (viaShare){ if (await shareFile(b.blob, b.name, "application/json")) markBackedUp(); }
+    else { downloadBlob(b.blob, b.name); markBackedUp(); tell("Backup saved: " + b.name + " (" + b.counts + ")."); }
+  } catch(e){ tell("Couldn't make the backup: " + e.message); }
+}
+$("bkExport").addEventListener("click", () => doBackup(false));
+$("bkShare").addEventListener("click", () => doBackup(true));
+$("bkBannerBtn").addEventListener("click", () => doBackup(false));
+$("bkImportBtn").addEventListener("click", () => $("bkImport").click());
+$("bkImport").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value=""; if(!f) return;
+  try{
+    const data = JSON.parse(await f.text());
+    if (data.app!=="sev-visit-forms" || !Array.isArray(data.children)) throw new Error("This isn't a Visit Forms backup file.");
+    const when = data.exported ? new Date(data.exported).toLocaleString() : "an unknown date";
+    if (!await ask("Restore from the backup made " + when + "? Anything in it that's missing on this phone is added. Nothing on this phone is deleted or changed.", "Restore")) return;
+    // details: take the backup's only if this phone has none yet; agencies and children: add missing ones
+    const bs = migrateSettings(data.settings);
+    if (!setupReady()) { for (const k of ["pLast","pFirst","discipline","addr1","addr2","phone"]) settings[k] = bs[k]; }
+    if (!settings.sig && bs.sig) settings.sig = bs.sig;
+    const haveAg = new Set(settings.agencies.map(a => a.id)); let nAg = 0;
+    bs.agencies.forEach(a => { if (!haveAg.has(a.id)) { settings.agencies.push(a); nAg++; } });
+    const haveCh = new Set(children.map(c => c.id)); let nCh = 0;
+    migrateChildren(data.children, settings).forEach(c => { if (!haveCh.has(c.id)) { children.push(c); nCh++; } });
+    const haveV = new Set((await dbAll("visits")).map(v => v.id)), haveS = new Set((await dbAll("sets")).map(x => x.id));
+    const addV = (data.visits||[]).filter(v => !haveV.has(v.id)), addS = (data.sets||[]).filter(x => !haveS.has(x.id));
+    await dbWrite((vs, ss) => { addV.forEach(v => vs.put(v)); addS.forEach(x => ss.put(x)); }, true);
+    store.set(NS + "sev.children", children); settings.backupAt = Date.now(); saveSettings();
+    renderSetup(); renderBackupDot(); renderBackupBanner();
+    tell("Restored. Added " + plural(nAg, "agency").replace("agencys","agencies") + ", " + plural(nCh, "child") + ", " + plural(addV.length, "visit") + " and " + plural(addS.length, "form") + ". Nothing was deleted.");
+  }catch(err){ tell("Couldn't restore: "+err.message); }
+});
+
+/* ---------- Google Drive sync UI ---------- */
+const SYNC_UI = {
+  off:     { c: "#a7aeb6", t: "Not syncing",              a: "Connect Google Drive" },
+  ok:      { c: "#2e9e5b", t: "All synced",               a: "Sync now" },
+  wait:    { c: "#2f7fd6", t: "Waiting to sync",          a: "Sync now" },
+  offline: { c: "#e0a21b", t: "Waiting for a connection", a: "Try now" },
+  auth:    { c: "#e0a21b", t: "Reconnect Google",         a: "Reconnect" },
+  error:   { c: "#d64541", t: "Sync failed",              a: "Try again" }
+};
+const timeStr = t => t ? new Date(t).toLocaleString([], {month:"numeric", day:"numeric", hour:"numeric", minute:"2-digit"}) : "never";
+async function renderSyncDot(){
+  if (!window.Sync || !Sync.configured()){ $("syncDot").classList.add("hide"); return; }
+  const s = Sync.status();
+  $("syncDot").className = "syncdot " + s.status;
+  if (!$("syncSheet").classList.contains("hide")) await renderSyncSheet();
+  if (!$("v-setup").classList.contains("hide")) renderDriveCard();
+}
+async function renderSyncSheet(){
+  const s = Sync.status(), ui = SYNC_UI[s.status] || SYNC_UI.off, n = await Sync.pending();
+  $("ssDot").style.background = ui.c; $("ssTitle").textContent = ui.t;
+  const last = "Last synced: " + timeStr(s.lastSync) + ".";
+  const text = {
+    off: "Her data is only on this phone. Connect Google Drive to keep a copy of everything, updated as she works.",
+    ok: "Everything on this phone is saved to Google Drive. " + last,
+    wait: plural(n, "change") + " will upload in a moment. " + last,
+    offline: plural(Math.max(n,1), "change") + " will upload when the phone is back online. Nothing is lost meanwhile. " + last,
+    auth: "Google needs a quick tap before " + plural(Math.max(n,1), "change") + " can upload. Nothing is lost meanwhile. " + last,
+    error: "Something went wrong uploading to Google Drive: " + (s.err || "unknown error") + ". It will keep retrying. " + last
+  }[s.status] || "";
+  $("ssText").textContent = text;
+  $("ssAction").textContent = ui.a;
+  $("ssAction").classList.toggle("hide", s.status === "ok" && n === 0 && false);
+  $("ssChanges").classList.toggle("hide", s.status === "off");
+}
+$("syncDot").addEventListener("click", async () => { await renderSyncSheet(); $("syncSheet").classList.remove("hide"); });
+$("ssClose").addEventListener("click", () => $("syncSheet").classList.add("hide"));
+$("ssChanges").addEventListener("click", () => { $("syncSheet").classList.add("hide"); show("changes"); });
+$("ssAction").addEventListener("click", async () => {
+  const s = Sync.status().status;
+  if (s === "off"){ $("syncSheet").classList.add("hide"); show("setup"); return; }
+  if (s === "auth") await Sync.reconnect(); else await Sync.syncNow();
+  renderSyncSheet();
+});
+function renderDriveCard(){
+  if (!window.Sync || !Sync.configured()) return;
+  $("driveCard").classList.remove("hide");
+  const s = Sync.status(), on = Sync.connected();
+  $("drvText").textContent = on ? "Connected. Every change is copied to the “" + DRIVE_FOLDER + "” folder in Google Drive, with made PDFs kept for 12 months. Last synced: " + timeStr(s.lastSync) + "."
+    : "Keep a copy of everything in her Google Drive, updated automatically as she works. New phone? Restore everything from Drive.";
+  $("drvConnect").classList.toggle("hide", on);
+  $("drvDisconnect").classList.toggle("hide", !on);
+  // on a phone with no details yet, offer Drive first
+  const sec = $("v-setup");
+  if (!setupReady() && sec.firstElementChild !== $("driveCard")) sec.insertBefore($("driveCard"), sec.firstElementChild);
+}
+$("drvConnect").addEventListener("click", async () => { if (await Sync.connect()) tell("Connected. Everything on this phone is being copied to Google Drive."); renderDriveCard(); renderBackupDot(); renderBackupBanner(); });
+$("drvDisconnect").addEventListener("click", async () => {
+  if (!await ask("Stop syncing to Google Drive? Nothing is deleted, on the phone or in Drive. You can connect again anytime.", "Disconnect")) return;
+  await Sync.disconnect(); renderDriveCard();
+});
+$("drvChanges").addEventListener("click", () => show("changes"));
+$("drvRestore").addEventListener("click", async () => {
+  if (!await ask("Restore from Google Drive? Anything in Drive that's missing on this phone is added. Nothing on this phone is deleted or changed.", "Restore")) return;
+  try {
+    const c = await Sync.restoreFromDrive();
+    if (!c){ tell("There's no Visit Forms data in this Google Drive yet."); return; }
+    tell("Restored. Added " + plural(c.c, "child") + ", " + plural(c.v, "visit") + " and " + plural(c.t, "made form") + ". Nothing was deleted.");
+    renderSetup();
+  } catch(e){ tell("Couldn't restore from Google Drive: " + e.message); }
+});
+async function renderChanges(){
+  const box = $("chList"); box.innerHTML = "";
+  const list = window.Sync ? await Sync.recentBatches() : [];
+  if (!list.length){ box.innerHTML = '<div class="empty">No edits or deletions in the last 2 months.</div>'; return; }
+  for (const b of list){
+    const it = document.createElement("div"); it.className = "item chitem";
+    const g = document.createElement("div"); g.className = "grow";
+    const t = document.createElement("b"); t.textContent = b.title;
+    const s = document.createElement("span"); s.className = "small"; s.textContent = timeStr(b.t) + (b.items.length > 1 ? " · " + plural(b.items.length, "item") : "");
+    g.append(t, s);
+    const u = document.createElement("button"); u.className = "pill"; u.textContent = "Undo";
+    u.onclick = async () => {
+      if (!await ask("Undo this change?\n" + b.title + "\nThose items go back to how they were before it. Later changes to the same items are replaced.", "Undo")) return;
+      try { await Sync.revert(b.b); tell("Done. It's back the way it was."); renderChanges(); }
+      catch(e){ tell("Couldn't undo: " + e.message); }
+    };
+    it.append(g, u); box.appendChild(it);
+  }
+}
+$("chBack").addEventListener("click", () => show("setup"));
+
+/* ---------- start ---------- */
+show(setupReady() ? "visit" : "setup");
+if (window.Sync){ Sync.onChange(renderSyncDot); Sync.init().then(() => { renderSyncDot(); renderBackupBanner(); renderBackupDot(); renderDriveCard(); }).catch(e => console.error("sync init", e)); }
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+{
+  "google_client_id": "",
+  "_note": "OAuth web client ID from the Google Cloud project. Empty = Drive sync stays hidden."
+}
