@@ -1,0 +1,4 @@
+{
+  "google_client_id": "661548415301-lbc4otu98oonqi36u3a1kcgs0pk3850s.apps.googleusercontent.com",
+  "_note": "OAuth web client ID from the Google Cloud project. Empty = Drive sync stays hidden."
+}

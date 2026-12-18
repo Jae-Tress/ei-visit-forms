@@ -1,0 +1,58 @@
+import asyncio, json, time
+from playwright.async_api import async_playwright
+from t_common import *
+async def main():
+  drive('/__reset','POST')
+  async with async_playwright() as p:
+    b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+    ctx = await b.new_context(viewport={'width':390,'height':844}); await ctx.add_init_script(INIT)
+    pg = await ctx.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
+    await setup_phone(pg)
+    await pg.click('nav button[data-tab=setup]'); await pg.click('#drvConnect'); await pg.click('#mOk'); await wait_status(pg,'ok')
+    print('setup tab reminder dot hidden:', not await pg.is_visible('#bkDot'))
+    await visit(pg,'Carter, Emma','2026-12-10'); await visit(pg,'Brooks, Liam','2026-12-08'); await wait_status(pg,'ok')
+    before = await local_data(pg)
+    # --- delete a waiting visit, then undo it from Recent changes ---
+    await pg.click('nav button[data-tab=forms]'); await pg.wait_for_timeout(300); await pg.click('#groupList .pill'); await pg.wait_for_selector('#v-group:not(.hide)')
+    await pg.locator('#grRows .pill.red').first.click(); await pg.click('#mOk'); await pg.wait_for_timeout(400); await wait_status(pg,'ok')
+    print('visits after delete:', await pg.evaluate('(async()=>(await dbAll("visits")).length)()'))
+    await pg.click('nav button[data-tab=setup]'); await pg.click('#drvChanges'); await pg.wait_for_timeout(800)
+    print('top change:', await pg.text_content('#chList .item b'))
+    await pg.locator('#chList .pill').first.click(); await pg.wait_for_selector('#modal:not(.hide)'); await pg.click('#mOk'); await pg.wait_for_timeout(600)
+    print('undo result:', await pg.text_content('#mMsg')); await pg.click('#mOk'); await wait_status(pg,'ok')
+    after = await local_data(pg)
+    print('data identical after undoing the delete (incl. signature):', json.loads(before)['v'] == json.loads(after)['v'])
+    # --- offline ---
+    await ctx.set_offline(True); await pg.evaluate('window.dispatchEvent(new Event("offline"))')
+    await visit(pg,'Carter, Emma','2026-12-11'); await pg.wait_for_timeout(2500)
+    print('offline status:', await status(pg))
+    await pg.click('#syncDot'); await pg.wait_for_selector('#syncSheet:not(.hide)'); print('panel:', await pg.text_content('#ssTitle'), '|', await pg.text_content('#ssText')); await pg.click('#ssClose')
+    await ctx.set_offline(False); await pg.evaluate('window.dispatchEvent(new Event("online"))'); await wait_status(pg,'ok')
+    print('back online -> ok')
+    # --- Google sign-in expired ---
+    drive('/__fail?mode=auth&count=1','POST')
+    await visit(pg,'Brooks, Liam','2026-12-15'); await wait_status(pg,'auth')
+    await pg.click('#syncDot'); await pg.wait_for_selector('#syncSheet:not(.hide)'); print('auth panel:', await pg.text_content('#ssTitle'), '| button:', await pg.text_content('#ssAction'))
+    await pg.click('#ssAction'); await wait_status(pg,'ok'); await pg.click('#ssClose'); print('after reconnect -> ok')
+    # --- Drive error ---
+    drive('/__fail?mode=500&count=1','POST')
+    await pg.click('nav button[data-tab=setup]'); await pg.fill('#sDisc','SI 2'); await pg.click('#sSave')
+    await pg.evaluate('Sync.syncNow()'); await wait_status(pg,'error')
+    await pg.click('#syncDot'); await pg.wait_for_selector('#syncSheet:not(.hide)'); print('error panel:', await pg.text_content('#ssTitle'), '|', (await pg.text_content('#ssText'))[:90]); await pg.click('#ssAction'); await wait_status(pg,'ok'); await pg.click('#ssClose')
+    print('after retry -> ok')
+    final_a = await local_data(pg)
+    # --- restore onto a blank phone ---
+    ctx2 = await b.new_context(viewport={'width':390,'height':844}); await ctx2.add_init_script(INIT); p2 = await ctx2.new_page(); p2.on('pageerror', lambda e: errs.append('p2 '+str(e)))
+    await p2.goto(APP); await p2.wait_for_function('window.Sync && Sync.status'); await p2.wait_for_timeout(500)
+    first = await p2.evaluate('document.querySelector("#v-setup").firstElementChild.id')
+    print('blank phone shows Drive card first:', first == 'driveCard')
+    await p2.click('#drvRestore'); await p2.click('#mOk'); await p2.wait_for_selector('#modal:not(.hide)'); await p2.wait_for_timeout(1500)
+    print('restore message:', await p2.text_content('#mMsg')); await p2.click('#mOk')
+    await p2.wait_for_function('Sync.status().status === "ok"', timeout=20000)
+    b_data = await local_data(p2)
+    A, B = json.loads(final_a), json.loads(b_data)
+    print('restored equal: settings', A['s']==B['s'], '| children', A['c']==B['c'], '| visits', A['v']==B['v'], '| sets', A['t']==B['t'])
+    await p2.click('#drvChanges'); await p2.wait_for_timeout(800)
+    print('recent changes on new phone:', len(await p2.eval_on_selector_all('#chList .item', 'e=>e')))
+    print('errors:', errs); await b.close()
+asyncio.run(main())
