@@ -107,6 +107,7 @@ rep('function renderBackupDot(){ $("bkDot").classList.toggle("hide", !(children.
     'function renderBackupDot(){ $("bkDot").classList.toggle("hide", !(children.length && settings.changedAt > (settings.backupAt||0)) || !!(window.Sync && Sync.connected())); }')
 rep('  const show = needBackup() && !backedUpToday();', '  const show = needBackup() && !backedUpToday() && !(window.Sync && Sync.connected());')
 
+rep('<p class="small" style="text-align:center">Everything stays on this phone. Nothing is uploaded.</p>', '<p class="small" style="text-align:center" id="privacyLine">Everything stays on this phone. Nothing is uploaded.</p>')
 # ---- UI: logic ----
 rep('/* ---------- start ---------- */', r'''/* ---------- Google Drive sync UI ---------- */
 const SYNC_UI = {
@@ -160,6 +161,7 @@ function renderDriveCard(){
   $("drvText").textContent = on ? "Connected. Every change is copied to the “" + DRIVE_FOLDER + "” folder in Google Drive, with made PDFs kept for 12 months. Last synced: " + timeStr(s.lastSync) + "."
     : "Keep a copy of everything in her Google Drive, updated automatically as she works. New phone? Restore everything from Drive.";
   $("drvConnect").classList.toggle("hide", on);
+  $("privacyLine").textContent = on ? "Everything is saved on this phone, with a copy in her own Google Drive. Nothing goes anywhere else." : "Everything stays on this phone. Nothing is uploaded.";
   $("drvDisconnect").classList.toggle("hide", !on);
   // on a phone with no details yet, offer Drive first
   const sec = $("v-setup");

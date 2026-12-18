@@ -337,7 +337,7 @@
     <input type="file" id="bkImport" accept="application/json,.json" class="hide">
     <p class="small" id="bkPersist" style="margin-top:12px"></p>
   </div>
-  <p class="small" style="text-align:center">Everything stays on this phone. Nothing is uploaded.</p>
+  <p class="small" style="text-align:center" id="privacyLine">Everything stays on this phone. Nothing is uploaded.</p>
 </section>
 
 </main>
@@ -2006,6 +2006,7 @@ function renderDriveCard(){
   $("drvText").textContent = on ? "Connected. Every change is copied to the “" + DRIVE_FOLDER + "” folder in Google Drive, with made PDFs kept for 12 months. Last synced: " + timeStr(s.lastSync) + "."
     : "Keep a copy of everything in her Google Drive, updated automatically as she works. New phone? Restore everything from Drive.";
   $("drvConnect").classList.toggle("hide", on);
+  $("privacyLine").textContent = on ? "Everything is saved on this phone, with a copy in her own Google Drive. Nothing goes anywhere else." : "Everything stays on this phone. Nothing is uploaded.";
   $("drvDisconnect").classList.toggle("hide", !on);
   // on a phone with no details yet, offer Drive first
   const sec = $("v-setup");
