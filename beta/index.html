@@ -94,6 +94,8 @@
   .sstitle{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:18px}
   .sstitle i{width:12px;height:12px;border-radius:50%;flex:none}
   .chitem b{white-space:normal!important}
+  .rcbar{display:block;width:100%;margin:8px 0 2px;padding:10px 12px;border:0;border-radius:10px;background:#fbefd2;color:#6b4a00;font:inherit;font-weight:600;text-align:left}
+  .rcbar i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e0a21b;margin-right:8px}
   .target{font-size:15px;font-weight:600;color:var(--accent);background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:12px}
   .rownum{flex:none;width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--accent);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
   .pagehead{font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.03em}
@@ -109,7 +111,7 @@
 </style>
 </head>
 <body>
-<header><button id="syncDot" class="syncdot hide" aria-label="Sync status"><i></i></button><h1 id="title">New visit</h1><p id="subtitle"><b style="color:#d64541">TEST VERSION</b> · NJEIS-020 · up to 10 visits per form</p></header>
+<header><button id="syncDot" class="syncdot hide" aria-label="Sync status"><i></i></button><h1 id="title">New visit</h1><p id="subtitle"><b style="color:#d64541">TEST VERSION</b> · NJEIS-020 Service Encounter Verification</p><button id="rcBar" class="rcbar hide"><i></i>Tap to reconnect Google</button></header>
 <main>
 
 <!-- ============ VISIT ============ -->
@@ -563,7 +565,7 @@ async function buildSevPdfMulti(tplBytes, d) {
 
   async function saveMeta(){ await sTx(["kv"], kv => kv.put({ k:"meta", v: meta })); }
   function emit(){ listeners.forEach(f => { try { f(); } catch(e){} }); }
-  function setStatus(s, msg){ status = s; statusMsg = msg || ""; emit(); }
+  function setStatus(s, msg){ status = s; statusMsg = msg || ""; if (s === "auth" && !TEST) loadGis().catch(() => {}); emit(); }  /* preload sign-in so the tap opens it at once */
   const isConfigured = () => !!(TEST || (GOOGLE_CLIENT_ID && !/^__/.test(GOOGLE_CLIENT_ID)));
   const connected = () => !!(meta && meta.connected);
   const pendingCount = async () => meta && meta.dirty ? Math.max(1, (await sAll("log")).filter(e => !e.up).length + (await sAll("pdfq")).length) : (await sAll("pdfq")).length;
@@ -1966,6 +1968,7 @@ async function renderSyncDot(){
   if (!window.Sync || !Sync.configured()){ $("syncDot").classList.add("hide"); return; }
   const s = Sync.status();
   $("syncDot").className = "syncdot " + s.status;
+  $("rcBar").classList.toggle("hide", s.status !== "auth");
   if (!$("syncSheet").classList.contains("hide")) await renderSyncSheet();
   if (!$("v-setup").classList.contains("hide")) renderDriveCard();
 }
@@ -1987,6 +1990,7 @@ async function renderSyncSheet(){
   $("ssChanges").classList.toggle("hide", s.status === "off");
 }
 $("syncDot").addEventListener("click", async () => { await renderSyncSheet(); $("syncSheet").classList.remove("hide"); });
+$("rcBar").addEventListener("click", () => Sync.reconnect());
 $("ssClose").addEventListener("click", () => $("syncSheet").classList.add("hide"));
 $("ssChanges").addEventListener("click", () => { $("syncSheet").classList.add("hide"); show("changes"); });
 $("ssAction").addEventListener("click", async () => {
