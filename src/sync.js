@@ -104,7 +104,7 @@
 
   async function saveMeta(){ await sTx(["kv"], kv => kv.put({ k:"meta", v: meta })); }
   function emit(){ listeners.forEach(f => { try { f(); } catch(e){} }); }
-  function setStatus(s, msg){ status = s; statusMsg = msg || ""; emit(); }
+  function setStatus(s, msg){ status = s; statusMsg = msg || ""; if (s === "auth" && !TEST) loadGis().catch(() => {}); emit(); }  /* preload sign-in so the tap opens it at once */
   const isConfigured = () => !!(TEST || (GOOGLE_CLIENT_ID && !/^__/.test(GOOGLE_CLIENT_ID)));
   const connected = () => !!(meta && meta.connected);
   const pendingCount = async () => meta && meta.dirty ? Math.max(1, (await sAll("log")).filter(e => !e.up).length + (await sAll("pdfq")).length) : (await sAll("pdfq")).length;

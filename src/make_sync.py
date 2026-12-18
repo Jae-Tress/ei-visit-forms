@@ -62,9 +62,12 @@ rep('  .ok{font-size:42px;text-align:center;margin:4px 0}\n', '''  .ok{font-size
   .sstitle{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:18px}
   .sstitle i{width:12px;height:12px;border-radius:50%;flex:none}
   .chitem b{white-space:normal!important}
+  .rcbar{display:block;width:100%;margin:8px 0 2px;padding:10px 12px;border:0;border-radius:10px;background:#fbefd2;color:#6b4a00;font:inherit;font-weight:600;text-align:left}
+  .rcbar i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e0a21b;margin-right:8px}
 ''')
 # ---- UI: dot, sheet, Drive card, Recent changes screen ----
 rep('<header><h1 id="title">New visit</h1>', '<header><button id="syncDot" class="syncdot hide" aria-label="Sync status"><i></i></button><h1 id="title">New visit</h1>')
+rep('<p id="subtitle">NJEIS-020 · up to 10 visits per form</p></header>', '<p id="subtitle">NJEIS-020 Service Encounter Verification</p><button id="rcBar" class="rcbar hide"><i></i>Tap to reconnect Google</button></header>')
 rep('<div id="modal" class="modal hide" role="dialog" aria-modal="true">', '''<div id="syncSheet" class="modal hide" role="dialog" aria-modal="true">
   <div class="sheet">
     <h2 class="sstitle"><i id="ssDot"></i><span id="ssTitle"></span></h2>
@@ -119,6 +122,7 @@ async function renderSyncDot(){
   if (!window.Sync || !Sync.configured()){ $("syncDot").classList.add("hide"); return; }
   const s = Sync.status();
   $("syncDot").className = "syncdot " + s.status;
+  $("rcBar").classList.toggle("hide", s.status !== "auth");
   if (!$("syncSheet").classList.contains("hide")) await renderSyncSheet();
   if (!$("v-setup").classList.contains("hide")) renderDriveCard();
 }
@@ -140,6 +144,7 @@ async function renderSyncSheet(){
   $("ssChanges").classList.toggle("hide", s.status === "off");
 }
 $("syncDot").addEventListener("click", async () => { await renderSyncSheet(); $("syncSheet").classList.remove("hide"); });
+$("rcBar").addEventListener("click", () => Sync.reconnect());
 $("ssClose").addEventListener("click", () => $("syncSheet").classList.add("hide"));
 $("ssChanges").addEventListener("click", () => { $("syncSheet").classList.add("hide"); show("changes"); });
 $("ssAction").addEventListener("click", async () => {
