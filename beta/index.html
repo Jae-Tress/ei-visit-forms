@@ -639,7 +639,17 @@ async function buildSevPdfMulti(tplBytes, d) {
       tokenClient = google.accounts.oauth2.initTokenClient({
         client_id: GOOGLE_CLIENT_ID, scope: SCOPE, prompt: meta && meta.email ? "" : "consent",
         login_hint: (meta && meta.email) || undefined,
-        callback: r => { if (r && r.access_token){ saveToken(r.access_token, +r.expires_in || 3600); res(true); } else res(false); },
+        callback: async r => {
+          if (!(r && r.access_token)) return res(false);
+          saveToken(r.access_token, +r.expires_in || 3600);
+          /* remember the account, so later reconnects skip the consent screen */
+          try {
+            const a = await api("GET", "/drive/v3/about", { query: { fields: "user(emailAddress)" } });
+            const em = a && a.user && a.user.emailAddress;
+            if (em && meta && meta.email !== em){ meta.email = em; await saveMeta(); }
+          } catch(e){}
+          res(true);
+        },
         error_callback: () => res(false)
       });
       tokenClient.requestAccessToken();
