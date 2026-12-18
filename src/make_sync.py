@@ -67,7 +67,7 @@ rep('  .ok{font-size:42px;text-align:center;margin:4px 0}\n', '''  .ok{font-size
 ''')
 # ---- UI: dot, sheet, Drive card, Recent changes screen ----
 rep('<header><h1 id="title">New visit</h1>', '<header><button id="syncDot" class="syncdot hide" aria-label="Sync status"><i></i></button><h1 id="title">New visit</h1>')
-rep('<p id="subtitle">NJEIS-020 · up to 10 visits per form</p></header>', '<p id="subtitle">NJEIS-020 Service Encounter Verification</p><button id="rcBar" class="rcbar hide"><i></i>Tap to reconnect Google</button></header>')
+rep('<p id="subtitle">NJEIS-020 · up to 10 visits per form</p></header>', '<p id="subtitle">NJEIS-020 · up to 10 visits per form</p><button id="rcBar" class="rcbar hide"><i></i>Tap to reconnect Google</button></header>')
 rep('<div id="modal" class="modal hide" role="dialog" aria-modal="true">', '''<div id="syncSheet" class="modal hide" role="dialog" aria-modal="true">
   <div class="sheet">
     <h2 class="sstitle"><i id="ssDot"></i><span id="ssTitle"></span></h2>
